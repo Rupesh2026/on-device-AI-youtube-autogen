@@ -1,0 +1,52 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Environment — never commit secrets
+.env
+.env.local
+.env.*.local
+apps/web/.env.local
+apps/worker/.env
+
+# Next.js build output
+apps/web/.next/
+apps/web/out/
+
+# Python
+apps/tts-service/venv/
+apps/whisper-service/venv/
+apps/whisper-service/.cache/
+__pycache__/
+*.pyc
+*.pyo
+
+# Temp / generated video files
+C:/temp/reelforge/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Redis
+dump.rdb
+
+# Logs
+*.log
+npm-debug.log*
+pnpm-debug.log*
+
+# Editor
+.vscode/
+.idea/
+
+# Supabase local
+supabase/.branches/
+supabase/.temp/
+
+# TypeScript build info
+*.tsbuildinfo
+
+# Internal Claude skill (user-specific)
+SKILL.md
+TASKS.md

@@ -1,0 +1,9 @@
+{
+  "name": "reelforge-desktop",
+  "version": "0.1.0",
+  "main": "src/main/main.js",
+  "dependencies": {
+    "electron": "^28.0.0",
+    "ioredis": "^5.4.0"
+  }
+}

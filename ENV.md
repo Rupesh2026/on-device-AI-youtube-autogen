@@ -1,0 +1,68 @@
+
+# ReelForge Environment Variables
+
+## Web App
+
+```bash
+NEXT_PUBLIC_SUPABASE_URL=
+NEXT_PUBLIC_SUPABASE_ANON_KEY=
+
+SUPABASE_SERVICE_ROLE_KEY=
+
+NEXT_PUBLIC_APP_URL=http://localhost:3033
+
+STRIPE_SECRET_KEY=
+STRIPE_PUBLISHABLE_KEY=
+
+REDIS_URL=redis://localhost:6379
+```
+
+---
+
+## Worker
+
+```bash
+GOOGLE_AI_API_KEY=
+
+OLLAMA_BASE_URL=http://localhost:11434
+
+FFMPEG_PATH=/usr/bin/ffmpeg
+FFPROBE_PATH=/usr/bin/ffprobe
+
+TEMP_DIR=/tmp/reelforge
+
+WORKER_CONCURRENCY=5
+```
+
+---
+
+## TTS
+
+```bash
+ELEVENLABS_API_KEY=
+
+KOKORO_MODEL_PATH=
+
+CHATTERBOX_MODEL_PATH=
+```
+
+---
+
+## Upload Services
+
+```bash
+YOUTUBE_CLIENT_ID=
+YOUTUBE_CLIENT_SECRET=
+YOUTUBE_REDIRECT_URI=
+```
+
+---
+
+## Storage
+
+```bash
+R2_ACCOUNT_ID=
+R2_ACCESS_KEY_ID=
+R2_SECRET_ACCESS_KEY=
+R2_BUCKET=
+```

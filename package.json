@@ -1,0 +1,23 @@
+{
+  "name": "reelforge",
+  "private": true,
+  "packageManager": "pnpm@9.1.0",
+  "scripts": {
+    "dev": "turbo run dev",
+    "build": "turbo run build",
+    "lint": "turbo run lint",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "db:migrate": "pnpm --filter @reelforge/db db:migrate",
+    "db:types": "pnpm --filter @reelforge/db db:types",
+    "db:reset": "pnpm --filter @reelforge/db db:reset",
+    "db:seed": "pnpm --filter @reelforge/db db:seed"
+  },
+  "devDependencies": {
+    "turbo": "latest"
+  },
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ]
+}
