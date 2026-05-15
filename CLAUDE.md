@@ -8,14 +8,14 @@ Heavy AI inference must happen locally whenever possible.
 
 ## Local AI Stack (currently running)
 - **Gemma4:e2b via Ollama** — script generation (structured JSON)
-- **edge-tts** — Microsoft neural TTS voices, FastAPI on port 8000
+- **edge-tts** — Microsoft neural TTS voices, FastAPI on port 8000 (fallback when no voice clone)
+- **Chatterbox TTS** — local voice cloning, FastAPI on port 8002 (used when user has a voice clone)
 - **openai-whisper (base model)** — caption/SRT generation, FastAPI on port 8001
 - **FFmpeg 8.x** — video assembly, subtitle burning (ASS filter, no force_style)
 - **Pexels API** — B-roll video retrieval per scene
 
 ## Planned Local AI (not yet integrated)
 - Kokoro TTS
-- Chatterbox TTS
 - Thumbnail generation
 
 ## Cloud Responsibilities
@@ -28,11 +28,12 @@ Heavy AI inference must happen locally whenever possible.
 ## Running Services
 | Service        | Port | Start command                          |
 |----------------|------|----------------------------------------|
-| Redis          | 6379 | `redis-server --port 6379`             |
-| TTS (edge-tts) | 8000 | `python apps/tts-service/src/main.py`  |
-| Whisper        | 8001 | `python apps/whisper-service/main.py`  |
-| Worker (BullMQ)| —    | `cd apps/worker && pnpm start`         |
-| Web (Next.js)  | 3033 | `cd apps/web && npx next dev -p 3033`  |
+| Redis          | 6379 | `redis-server --port 6379`                          |
+| TTS (edge-tts) | 8000 | `python apps/tts-service/src/main.py`               |
+| Whisper        | 8001 | `python apps/whisper-service/main.py`               |
+| Chatterbox     | 8002 | `python apps/chatterbox-service/src/main.py`        |
+| Worker (BullMQ)| —    | `cd apps/worker && pnpm start`                      |
+| Web (Next.js)  | 3033 | `cd apps/web && npx next dev -p 3033`               |
 
 All services: `.\scripts\start-dev.ps1` from project root.
 

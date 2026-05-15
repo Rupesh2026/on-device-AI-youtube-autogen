@@ -1,6 +1,7 @@
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 import os
+import re
 import uuid
 import edge_tts
 import asyncio
@@ -28,9 +29,23 @@ class TTSRequest(BaseModel):
     output_path: str | None = None
 
 
+def preprocess_script(text: str) -> str:
+    # Convert pause markers to SSML break tags (embedded in edge_tts's prosody block)
+    text = re.sub(r'\[pause:(\d+)ms\]', r'<break time="\1ms"/>', text)
+    text = re.sub(r'\[pause:(\d+)s\]',  r'<break time="\1s"/>',  text)
+    # Strip styling markers — keep inner text, drop the tags
+    text = re.sub(r'\[emphasis\](.*?)\[/emphasis\]', r'\1', text, flags=re.DOTALL)
+    text = re.sub(r'\[slow\](.*?)\[/slow\]',         r'\1', text, flags=re.DOTALL)
+    text = re.sub(r'\[fast\](.*?)\[/fast\]',         r'\1', text, flags=re.DOTALL)
+    # Strip any remaining unknown bracket markers
+    text = re.sub(r'\[[^\]]+\]', '', text)
+    return text.strip()
+
+
 @app.post("/synthesize")
 async def synthesize(request: TTSRequest):
-    print(f"[TTS] Synthesizing {len(request.text)} chars | voice: {request.voice}")
+    clean_text = preprocess_script(request.text)
+    print(f"[TTS] Synthesizing {len(clean_text)} chars | voice: {request.voice}")
 
     output_dir = get_temp_dir()
     os.makedirs(output_dir, exist_ok=True)
@@ -39,7 +54,7 @@ async def synthesize(request: TTSRequest):
     voice_name = VOICES.get(request.voice, "en-US-JennyNeural")
 
     try:
-        communicate = edge_tts.Communicate(request.text, voice_name)
+        communicate = edge_tts.Communicate(clean_text, voice_name)
         await communicate.save(output_path)
 
         return {

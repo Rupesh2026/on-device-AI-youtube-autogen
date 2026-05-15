@@ -179,6 +179,71 @@ Packages installed:
 > **First run only:** Whisper downloads the `base` model (~140MB) automatically on startup.
 > It saves to `apps/whisper-service/.cache/`.
 
+### Chatterbox Service (voice cloning) — port 8002
+
+> **Python 3.12+ note:** `pip install -r requirements.txt` will fail with `pkgutil.ImpImporter` because some deps try to build numpy from source. Use the step-by-step install below instead.
+
+```powershell
+cd apps/chatterbox-service
+python -m venv venv
+venv\Scripts\activate          # Windows
+# source venv/bin/activate     # macOS / Linux
+
+# Step 1 — upgrade pip + force pre-built numpy (no C++ compiler needed)
+pip install --upgrade pip setuptools wheel
+pip install "numpy>=1.26.0,<2.1" --only-binary :all:
+
+# Step 2 — install PyTorch (CPU — works everywhere)
+pip install torch torchaudio --index-url https://download.pytorch.org/whl/cpu
+# GPU (NVIDIA CUDA 12.1):
+# pip install torch torchaudio --index-url https://download.pytorch.org/whl/cu121
+
+# Step 3 — install Chatterbox (skip spacy-pkuseg which needs C++ Build Tools)
+pip install git+https://github.com/resemble-ai/chatterbox.git --no-deps
+pip install s3tokenizer
+
+# Step 4 — pin version-conflicting deps to what Chatterbox 0.1.7 expects
+pip install "safetensors==0.5.3" "transformers==5.2.0" "diffusers==0.29.0" pyloudnorm
+
+# Step 5 — remaining service deps
+pip install fastapi "uvicorn[standard]" httpx pydantic soundfile \
+            transformers librosa einops omegaconf resemble-perth conformer
+```
+
+Verify the install:
+```powershell
+python -c "from chatterbox.tts import ChatterboxTTS; print('OK')"
+# → OK
+```
+
+Packages installed (core):
+| Package | Version | Purpose |
+|---------|---------|---------|
+| chatterbox-tts | 0.1.7 | Local voice cloning model |
+| torch | 2.x | PyTorch runtime |
+| torchaudio | 2.x | Audio I/O for PyTorch |
+| transformers | 5.2.0 | Hugging Face model hub |
+| diffusers | 0.29.0 | Diffusion model support |
+| safetensors | 0.5.3 | Model weight loading |
+| s3tokenizer | latest | S3 audio tokenizer |
+| pyloudnorm | 0.2.0 | Loudness normalization |
+| librosa | latest | Audio analysis |
+| fastapi | 0.111.0 | HTTP server |
+| uvicorn[standard] | 0.29.0 | ASGI runner |
+| httpx | 0.27.0 | Async HTTP client (downloads reference audio) |
+| pydantic | 2.7.0 | Request validation |
+| soundfile | latest | WAV read/write |
+
+Intentionally skipped (not needed for our 7 languages):
+| Package | Reason skipped |
+|---------|---------------|
+| gradio | Demo UI only, not used in API |
+| pykakasi | Japanese romanization — we don't support Japanese |
+| spacy-pkuseg | Chinese segmentation — requires Microsoft C++ Build Tools |
+
+> **First synthesis:** Chatterbox downloads model weights (~1–2 GB) on the first `/synthesize` request. Subsequent calls are fast.
+> **GPU strongly recommended** for real-time synthesis. CPU works but takes 2–3× video length.
+
 ---
 
 ## 9. External APIs & Accounts
@@ -240,6 +305,7 @@ OLLAMA_MODEL=gemma4:e2b
 # Internal service URLs (leave as-is for local dev)
 TTS_SERVICE_URL=http://localhost:8000
 WHISPER_SERVICE_URL=http://localhost:8001
+CHATTERBOX_SERVICE_URL=http://localhost:8002
 ```
 
 ---
@@ -256,47 +322,49 @@ npm install -g supabase
 supabase login
 supabase link --project-ref your-project-ref
 
-# Push all 4 migrations
+# Push all migrations (currently 8)
 supabase db push --linked --include-all
 ```
+
+Migrations applied:
+| File | Purpose |
+|------|---------|
+| 20260514000000 | Create video_jobs table |
+| 20260514000001 | User roadmaps + analytics |
+| 20260514000002 | YouTube accounts |
+| 20260514000003 | Pipeline fields (script_json, captions_srt, etc.) |
+| 20260514000004 | User settings |
+| 20260515000005 | Profiles onboarding fields |
+| 20260515000006 | Add duration_minutes to video_jobs |
+| 20260515000007 | Add voice_clones table + language column on video_jobs |
+| 20260515000008 | Create voice-references Supabase Storage bucket |
 
 ---
 
 ## 12. Start All Services
 
-### Windows (one command)
-```powershell
-.\scripts\start-dev.ps1
-```
-
-This opens 5 windows:
-
-| Window | Service | Port |
-|--------|---------|------|
-| Minimized | Redis | 6379 |
-| Minimized | TTS service | 8000 |
-| Minimized | Whisper service | 8001 |
-| Normal | Worker (BullMQ) | — |
-| Normal | Web app (Next.js) | 3033 |
-
 ### Manual (any OS)
 
-Open 5 separate terminals:
+Open 6 separate terminals:
 
 ```bash
 # Terminal 1 — Redis
 redis-server --port 6379
 
-# Terminal 2 — TTS
+# Terminal 2 — TTS / edge-tts fallback
 cd apps/tts-service && python src/main.py
 
 # Terminal 3 — Whisper (downloads model on first run)
 cd apps/whisper-service && python main.py
 
-# Terminal 4 — Worker
+# Terminal 4 — Chatterbox voice cloning
+cd apps/chatterbox-service && venv/Scripts/activate && python src/main.py
+# macOS/Linux: source venv/bin/activate
+
+# Terminal 5 — Worker
 cd apps/worker && pnpm start
 
-# Terminal 5 — Web app
+# Terminal 6 — Web app
 cd apps/web && npx next dev -p 3033
 ```
 
@@ -308,7 +376,10 @@ cd apps/web && npx next dev -p 3033
 redis-cli ping                                  # PONG
 curl http://localhost:8000/health               # {"status":"healthy"}
 curl http://localhost:8001/health               # {"status":"healthy","model_loaded":true}
+curl http://localhost:8002/health               # {"status":"healthy","model_loaded":false}
 ```
+
+> Chatterbox reports `model_loaded: false` until the first synthesis request — that is normal.
 
 Then open http://localhost:3033 in your browser.
 
@@ -342,6 +413,16 @@ pnpm install
 # 4. Python packages
 pip install -r apps/tts-service/requirements.txt
 pip install -r apps/whisper-service/requirements.txt
+
+# Chatterbox (Python 3.12 safe install — see Section 8 for full details)
+cd apps/chatterbox-service && python -m venv venv && venv\Scripts\activate
+pip install --upgrade pip setuptools wheel
+pip install "numpy>=1.26.0,<2.1" --only-binary :all:
+pip install torch torchaudio --index-url https://download.pytorch.org/whl/cpu
+pip install git+https://github.com/resemble-ai/chatterbox.git --no-deps
+pip install s3tokenizer "safetensors==0.5.3" "transformers==5.2.0" "diffusers==0.29.0" pyloudnorm
+pip install fastapi "uvicorn[standard]" httpx pydantic soundfile librosa einops omegaconf resemble-perth conformer
+cd ../..
 
 # 5. Set up env files
 cp .env.example apps/worker/.env

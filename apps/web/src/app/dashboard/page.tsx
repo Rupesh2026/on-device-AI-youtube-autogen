@@ -1,53 +1,112 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
 import { VideoJob } from '@reelforge/shared';
 import ActivityFeed from '@/components/dashboard/ActivityFeed';
+import Sidebar from '@/components/dashboard/Sidebar';
+import {
+  ArrowRight, Clock, Eye, Film, Upload,
+  CheckCircle2, XCircle, Loader2, Plus, Check,
+  Sparkles, X, CalendarDays,
+} from 'lucide-react';
+
+// ─── Constants ───────────────────────────────────────────────────────
+
+const PIPELINE_STEPS = [
+  { key: 'scripting',      label: 'Script'   },
+  { key: 'tts',            label: 'Voice'    },
+  { key: 'fetching_broll', label: 'B-Roll'   },
+  { key: 'captions',       label: 'Captions' },
+  { key: 'assembling',     label: 'Render'   },
+  { key: 'uploading',      label: 'Upload'   },
+];
+
+const STATUS_ORDER = [
+  'pending', 'scripting', 'tts', 'fetching_broll',
+  'captions', 'assembling', 'uploading', 'completed', 'failed',
+];
+
+function getStepState(
+  stepKey: string,
+  status: string | null,
+): 'idle' | 'active' | 'done' | 'error' {
+  if (!status) return 'idle';
+  if (status === 'failed') return 'error';
+  if (status === 'completed') return 'done';
+  const si = STATUS_ORDER.indexOf(stepKey);
+  const ci = STATUS_ORDER.indexOf(status);
+  if (si < ci) return 'done';
+  if (si === ci) return 'active';
+  return 'idle';
+}
+
+// ─── Dashboard ───────────────────────────────────────────────────────
 
 export default function Dashboard() {
-  const router = useRouter();
-  const [topic, setTopic] = useState('');
-  const [jobId, setJobId] = useState<string | null>(null);
-  const [jobStatus, setJobStatus] = useState<VideoJob['status'] | null>(null);
-  const [videoUrl, setVideoUrl] = useState<string | null>(null);
-  const [loading, setLoading] = useState(false);
+  const [topic, setTopic]                     = useState('');
+  const [durationMinutes, setDurationMinutes]   = useState(1);
+  const [language, setLanguage]               = useState('en');
+  const [clonedLangs, setClonedLangs]         = useState<string[]>([]);
+  const [currentUserId, setCurrentUserId]     = useState<string | null>(null);
+  const [jobId, setJobId]                     = useState<string | null>(null);
+  const [jobStatus, setJobStatus]           = useState<VideoJob['status'] | null>(null);
+  const [jobError, setJobError]             = useState<string | null>(null);
+  const [videoUrl, setVideoUrl]             = useState<string | null>(null);
+  const [loading, setLoading]               = useState(false);
+  const [todayStr, setTodayStr] = useState('');
+  const [greeting, setGreeting] = useState('');
+  const [showSetupBanner, setShowSetupBanner] = useState(false);
 
   useEffect(() => {
-    async function checkOnboarding() {
+    const h = new Date().getHours();
+    setGreeting(h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening');
+    setTodayStr(
+      new Date().toLocaleDateString('en-US', {
+        weekday: 'long', month: 'long', day: 'numeric',
+      }),
+    );
+  }, []);
+
+  // Show setup banner + load voice clones
+  useEffect(() => {
+    (async () => {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) return;
+      setCurrentUserId(user.id);
 
       const { data: profile } = await supabase
         .from('profiles')
         .select('onboarding_completed')
         .eq('id', user.id)
-        .single();
+        .maybeSingle();
+      if (!profile || !profile.onboarding_completed) setShowSetupBanner(true);
 
-      if (profile && !profile.onboarding_completed) {
-        router.push('/onboarding');
-      }
-    }
+      const { data: clones } = await supabase
+        .from('voice_clones')
+        .select('language_code')
+        .eq('user_id', user.id);
+      if (clones) setClonedLangs(clones.map((c: any) => c.language_code));
+    })();
+  }, []);
 
-    checkOnboarding();
-
+  useEffect(() => {
     if (jobId) {
       const interval = setInterval(async () => {
-
-        const { data } = await supabase
-          .from('video_jobs')
-          .select('status, shorts_url, youtube_url')
-          .eq('id', jobId)
-          .single();
-
-        if (data) {
+        try {
+          const res = await fetch(`/api/jobs/${jobId}`);
+          if (!res.ok) return;
+          const data = await res.json();
           setJobStatus(data.status);
           if (data.shorts_url) setVideoUrl(data.shorts_url);
+          if (data.error) setJobError(data.error);
           if (data.status === 'completed' || data.status === 'failed') {
             setLoading(false);
             clearInterval(interval);
           }
+        } catch {
+          // transient network error — keep polling
         }
       }, 2000);
       return () => clearInterval(interval);
@@ -55,77 +114,323 @@ export default function Dashboard() {
   }, [jobId]);
 
   async function handleGenerate() {
+    if (!topic.trim()) return;
     setLoading(true);
     try {
-      const response = await fetch('/api/jobs/create', {
+      const res = await fetch('/api/jobs/create', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ topic }),
+        body: JSON.stringify({ topic, durationMinutes, language, userId: currentUserId }),
       });
-
-      const data = await response.json();
-
-      if (response.ok && data.job) {
+      const data = await res.json();
+      if (res.ok && data.job) {
         setJobId(data.job.id);
         setJobStatus(data.job.status);
       } else {
-        throw new Error(data.error || 'Error creating job');
+        throw new Error(data.error ?? 'Failed to create job');
       }
     } catch (e) {
-      alert(e instanceof Error ? e.message : 'Error creating job');
+      alert(e instanceof Error ? e.message : 'Failed to create job');
       setLoading(false);
     }
   }
 
-  return (
-    <div className="p-8 max-w-2xl mx-auto font-sans">
-      <h1 className="text-3xl font-bold mb-6">ReelForge MVP-P</h1>
+  function handleReset() {
+    setJobId(null);
+    setVideoUrl(null);
+    setJobStatus(null);
+    setJobError(null);
+    setTopic('');
+    setDurationMinutes(1);
+    setLanguage('en');
+  }
 
-      {!jobId ? (
-        <div className="flex gap-4">
-          <input
-            className="flex-1 p-2 border rounded text-black"
-            placeholder="Enter a viral topic..."
-            value={topic}
-            onChange={(e) => setTopic(e.target.value)}
-          />
+  return (
+    <div className="flex min-h-screen bg-[#0B0B0B] font-sans">
+      <Sidebar />
+
+      <main className="ml-56 flex-1 min-h-screen flex flex-col">
+        {/* Header */}
+        <header className="sticky top-0 z-30 bg-[#0B0B0B]/90 backdrop-blur-md border-b border-[#222] px-8 py-4 flex items-center justify-between">
+          <div>
+            <h1 className="font-display font-bold text-[#F0EDE8] text-base">Dashboard</h1>
+            {todayStr && <p className="text-xs text-[#888880] mt-0.5">{todayStr}</p>}
+          </div>
           <button
-            onClick={handleGenerate}
-            className="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700"
+            onClick={handleReset}
+            className="flex items-center gap-2 bg-[#F59E0B] text-[#0B0B0B] px-4 py-2 rounded-lg text-sm font-semibold hover:bg-[#FBBF24] transition-colors"
           >
-            Generate
+            <Plus size={14} /> New Video
           </button>
-        </div>
-      ) : (
-        <div className="border p-6 rounded-lg bg-gray-50">
-          <div className="mb-4">
-            <p className="text-sm text-gray-500">Job ID: {jobId}</p>
-            <p className="text-lg font-medium capitalize">Status: {jobStatus}</p>
+        </header>
+
+        {/* Scrollable content */}
+        <div className="flex-1 px-8 py-8 space-y-8 max-w-5xl w-full">
+
+          {/* Greeting */}
+          <div>
+            <h2 className="font-display font-bold text-2xl text-[#F0EDE8]">
+              {greeting ? `${greeting}, Creator.` : 'Welcome back, Creator.'}
+            </h2>
+            <p className="text-[#888880] text-sm mt-1">
+              Your AI pipeline is ready. What are we making today?
+            </p>
           </div>
 
-          {loading && <div className="animate-pulse text-blue-600">Processing AI Pipeline...</div>}
-
-          {videoUrl && (
-            <div className="mt-6">
-              <video src={videoUrl} controls className="w-full rounded-lg shadow-lg" />
-              <a href={videoUrl} target="_blank" className="text-blue-600 underline mt-2 block">Open in R2</a>
+          {/* Setup banner — shown until onboarding is completed */}
+          {showSetupBanner && (
+            <div className="flex items-center justify-between gap-4 bg-[#1C1810] border border-[#F59E0B]/20 rounded-xl px-5 py-4">
+              <div className="flex items-center gap-4 min-w-0">
+                <div className="w-8 h-8 bg-[#F59E0B]/15 rounded-lg flex items-center justify-center flex-shrink-0">
+                  <Sparkles size={14} className="text-[#F59E0B]" />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-sm font-medium text-[#F0EDE8]">Set up your channel for the full experience</p>
+                  <p className="text-xs text-[#888880] mt-0.5">Add your Pexels key, pick a niche, and generate a 30-day roadmap.</p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2 flex-shrink-0">
+                <Link
+                  href="/onboarding"
+                  className="flex items-center gap-1.5 bg-[#F59E0B] text-[#0B0B0B] px-4 py-2 rounded-lg text-xs font-semibold hover:bg-[#FBBF24] transition-colors whitespace-nowrap"
+                >
+                  Set up <ArrowRight size={12} />
+                </Link>
+                <Link
+                  href="/roadmap"
+                  className="flex items-center gap-1.5 bg-[#1C1C1C] border border-[#2A2A2A] text-[#888880] px-4 py-2 rounded-lg text-xs font-medium hover:text-[#F0EDE8] hover:border-[#3A3A3A] transition-colors whitespace-nowrap"
+                >
+                  <CalendarDays size={12} /> Roadmap
+                </Link>
+                <button
+                  onClick={() => setShowSetupBanner(false)}
+                  className="w-7 h-7 flex items-center justify-center text-[#555] hover:text-[#888880] transition-colors"
+                  aria-label="Dismiss"
+                >
+                  <X size={14} />
+                </button>
+              </div>
             </div>
           )}
 
-          {!loading && jobId && (
-            <button
-              onClick={() => { setJobId(null); setVideoUrl(null); setJobStatus(null); }}
-              className="mt-4 text-sm text-gray-500 underline"
-            >
-              Create another video
-            </button>
-          )}
-        </div>
-      )}
+          {/* Stats */}
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            {[
+              { label: 'Generated',    value: '—', sub: 'all time',    icon: Film,   highlight: false },
+              { label: 'Queue',        value: loading ? '1' : '0', sub: loading ? 'in progress' : 'idle', icon: Clock,  highlight: loading },
+              { label: 'Published',    value: '—', sub: 'this week',   icon: Upload, highlight: false },
+              { label: 'Est. Views',   value: '—', sub: 'this week',   icon: Eye,    highlight: false },
+            ].map((stat) => (
+              <div key={stat.label} className="bg-[#141414] border border-[#222] rounded-xl p-5">
+                <div className="mb-3">
+                  <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${stat.highlight ? 'bg-[#F59E0B]/15' : 'bg-[#1C1C1C]'}`}>
+                    <stat.icon size={15} className={stat.highlight ? 'text-[#F59E0B]' : 'text-[#888880]'} />
+                  </div>
+                </div>
+                <div className={`font-display font-bold text-2xl mb-0.5 ${stat.highlight ? 'text-[#F59E0B]' : 'text-[#F0EDE8]'}`}>
+                  {stat.value}
+                </div>
+                <div className="text-xs text-[#888880]">{stat.label}</div>
+                <div className="text-[10px] text-[#444] mt-0.5">{stat.sub}</div>
+              </div>
+            ))}
+          </div>
 
-      <div className="mt-12 border-t pt-8">
-        <ActivityFeed />
-      </div>
+          {/* Generate panel — hidden when job is active */}
+          {!jobId && (
+            <div className="bg-[#141414] border border-[#222] rounded-2xl p-7">
+              <h3 className="font-display font-semibold text-[#F0EDE8] text-base mb-1">
+                Generate a New Video
+              </h3>
+              <p className="text-[#888880] text-sm mb-5">
+                Enter a topic and the full AI pipeline runs locally on your machine.
+              </p>
+
+              {/* Duration picker */}
+              <div className="mb-4">
+                <p className="text-[10px] font-medium text-[#444] uppercase tracking-widest mb-2">Video length</p>
+                <div className="flex gap-2">
+                  {[1, 2, 3, 6, 10].map((m) => (
+                    <button
+                      key={m}
+                      onClick={() => setDurationMinutes(m)}
+                      className={`px-3.5 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
+                        durationMinutes === m
+                          ? 'bg-[#F59E0B]/15 border-[#F59E0B]/50 text-[#F59E0B]'
+                          : 'bg-[#1A1A1A] border-[#2A2A2A] text-[#666] hover:border-[#3A3A3A] hover:text-[#999]'
+                      }`}
+                    >
+                      {m} min
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Language picker */}
+              <div className="mb-5">
+                <p className="text-[10px] font-medium text-[#444] uppercase tracking-widest mb-2">Language</p>
+                <div className="flex gap-2 flex-wrap">
+                  {(['en','es','fr','de','it','pt','hi'] as const).map((lang) => {
+                    const hasClone = clonedLangs.includes(lang);
+                    const active = language === lang;
+                    return (
+                      <button
+                        key={lang}
+                        onClick={() => setLanguage(lang)}
+                        className={`relative px-3.5 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
+                          active
+                            ? 'bg-[#F59E0B]/15 border-[#F59E0B]/50 text-[#F59E0B]'
+                            : 'bg-[#1A1A1A] border-[#2A2A2A] text-[#666] hover:border-[#3A3A3A] hover:text-[#999]'
+                        }`}
+                      >
+                        {lang.toUpperCase()}
+                        {hasClone && (
+                          <span className="absolute -top-1 -right-1 w-2 h-2 bg-emerald-500 rounded-full border border-[#141414]" />
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+                {clonedLangs.length === 0 && (
+                  <p className="text-[10px] text-[#444] mt-2">
+                    <Link href="/voice-clone" className="text-[#F59E0B]/70 hover:text-[#F59E0B] transition-colors">Record your voice</Link>
+                    {' '}to enable voice cloning — green dot = clone ready
+                  </p>
+                )}
+              </div>
+
+              <div className="flex gap-3">
+                <input
+                  className="flex-1 bg-[#1A1A1A] border border-[#2A2A2A] rounded-xl px-4 py-3 text-sm text-[#F0EDE8] placeholder-[#444] outline-none focus:border-[#F59E0B]/50 focus:ring-1 focus:ring-[#F59E0B]/20 transition-all"
+                  placeholder="e.g. How to master deep work in 30 days..."
+                  value={topic}
+                  onChange={(e) => setTopic(e.target.value)}
+                  onKeyDown={(e) => e.key === 'Enter' && handleGenerate()}
+                />
+                <button
+                  onClick={handleGenerate}
+                  disabled={!topic.trim() || loading}
+                  className="flex items-center gap-2 bg-[#F59E0B] text-[#0B0B0B] px-6 py-3 rounded-xl text-sm font-semibold hover:bg-[#FBBF24] disabled:opacity-40 disabled:cursor-not-allowed transition-colors flex-shrink-0"
+                >
+                  Generate {durationMinutes}min <ArrowRight size={15} />
+                </button>
+              </div>
+
+              <div className="mt-4 flex items-center gap-5">
+                {['Gemma 4 · Ollama', 'edge-tts v3', 'Whisper base', 'FFmpeg 8.x'].map((s) => (
+                  <span key={s} className="text-[10px] text-[#444] font-mono tracking-wide">{s}</span>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Job status panel */}
+          {jobId && (
+            <div className="bg-[#141414] border border-[#222] rounded-2xl p-7">
+              <div className="flex items-center justify-between mb-7">
+                <div>
+                  <h3 className="font-display font-semibold text-[#F0EDE8] text-base mb-0.5">
+                    {jobStatus === 'completed'
+                      ? 'Video Ready'
+                      : jobStatus === 'failed'
+                      ? 'Pipeline Failed'
+                      : 'Generating…'}
+                  </h3>
+                  <p className="text-xs font-mono text-[#444]">Job {jobId.slice(0, 8)}…</p>
+                </div>
+                {jobStatus === 'completed' && <CheckCircle2 size={22} className="text-emerald-500" />}
+                {jobStatus === 'failed'    && <XCircle      size={22} className="text-red-500"     />}
+                {loading                   && <Loader2      size={20} className="text-[#F59E0B] animate-spin" />}
+              </div>
+
+              {/* Pipeline steps */}
+              <div className="flex items-start gap-0 mb-6">
+                {PIPELINE_STEPS.map((step, i) => {
+                  const state = getStepState(step.key, jobStatus);
+                  const isLast = i === PIPELINE_STEPS.length - 1;
+                  return (
+                    <React.Fragment key={step.key}>
+                      <div className="flex flex-col items-center gap-1.5 flex-shrink-0">
+                        <div
+                          className={`w-7 h-7 rounded-full flex items-center justify-center text-[10px] font-bold transition-all ${
+                            state === 'done'
+                              ? 'bg-emerald-500/15 text-emerald-400 ring-1 ring-emerald-500/30'
+                              : state === 'active'
+                              ? 'bg-[#F59E0B]/20 text-[#F59E0B] ring-1 ring-[#F59E0B]/40 animate-pulse'
+                              : state === 'error'
+                              ? 'bg-red-500/15 text-red-400'
+                              : 'bg-[#1C1C1C] text-[#444]'
+                          }`}
+                        >
+                          {state === 'done' ? <Check size={11} /> : i + 1}
+                        </div>
+                        <span
+                          className={`text-[9px] font-medium uppercase tracking-wide ${
+                            state === 'active' ? 'text-[#F59E0B]'
+                            : state === 'done'  ? 'text-emerald-400'
+                            : state === 'error' ? 'text-red-400'
+                            : 'text-[#444]'
+                          }`}
+                        >
+                          {step.label}
+                        </span>
+                      </div>
+                      {!isLast && (
+                        <div
+                          className={`flex-1 h-px mt-3.5 mx-1 ${
+                            getStepState(PIPELINE_STEPS[i + 1].key, jobStatus) !== 'idle'
+                              ? 'bg-[#2A2A2A]'
+                              : 'bg-[#1C1C1C]'
+                          }`}
+                        />
+                      )}
+                    </React.Fragment>
+                  );
+                })}
+              </div>
+
+              {/* Error detail */}
+              {jobStatus === 'failed' && jobError && (
+                <div className="mb-4 px-4 py-3 bg-red-500/10 border border-red-500/20 rounded-xl">
+                  <p className="text-xs font-mono text-red-400 break-all">{jobError}</p>
+                </div>
+              )}
+
+              {/* Video player */}
+              {videoUrl && (
+                <div className="mt-2 border border-[#2A2A2A] rounded-xl overflow-hidden">
+                  <video src={videoUrl} controls className="w-full" />
+                  <div className="flex items-center gap-4 px-4 py-3 border-t border-[#2A2A2A]">
+                    <a
+                      href={videoUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="text-sm text-[#F59E0B] hover:text-[#FBBF24] transition-colors"
+                    >
+                      Open in browser →
+                    </a>
+                  </div>
+                </div>
+              )}
+
+              {!loading && (
+                <button
+                  onClick={handleReset}
+                  className="mt-5 text-sm text-[#888880] hover:text-[#F0EDE8] transition-colors"
+                >
+                  ← Generate another video
+                </button>
+              )}
+            </div>
+          )}
+
+          {/* Activity feed */}
+          <div>
+            <h3 className="font-display font-semibold text-[#F0EDE8] text-sm mb-4">Recent Activity</h3>
+            <ActivityFeed />
+          </div>
+        </div>
+      </main>
     </div>
   );
 }

@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
+import { Film, Eye, ExternalLink } from 'lucide-react';
 
 interface PublishedVideo {
   id: string;
@@ -17,7 +18,7 @@ export default function ActivityFeed() {
   useEffect(() => {
     async function fetchVideos() {
       const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return;
+      if (!user) { setLoading(false); return; }
 
       const { data, error } = await supabase
         .from('published_videos')
@@ -25,50 +26,77 @@ export default function ActivityFeed() {
         .eq('user_id', user.id)
         .order('published_at', { ascending: false });
 
-      if (error) {
-        console.error('Error fetching activity feed:', error);
-      } else {
-        setVideos(data || []);
-      }
+      if (error) console.error('ActivityFeed error:', error);
+      setVideos(data ?? []);
       setLoading(false);
     }
-
     fetchVideos();
   }, []);
 
-  if (loading) return <div className="text-sm text-gray-400 animate-pulse">Loading feed...</div>;
+  if (loading) {
+    return (
+      <div className="space-y-3">
+        {[0, 1, 2].map((i) => (
+          <div key={i} className="bg-[#141414] border border-[#222] rounded-xl px-5 py-4 flex items-center gap-4 animate-pulse">
+            <div className="w-10 h-10 bg-[#1C1C1C] rounded-lg flex-shrink-0" />
+            <div className="flex-1 space-y-2">
+              <div className="h-2.5 w-2/3 bg-[#222] rounded" />
+              <div className="h-2 w-1/3 bg-[#1C1C1C] rounded" />
+            </div>
+          </div>
+        ))}
+      </div>
+    );
+  }
 
   if (videos.length === 0) {
     return (
-      <div className="text-center p-8 border-2 border-dashed rounded-xl text-gray-400">
-        <p>No videos published yet.</p>
-        <p className="text-xs">Your first video will be auto-published tomorrow morning!</p>
+      <div className="bg-[#141414] border border-[#222] rounded-xl px-6 py-10 text-center">
+        <div className="w-10 h-10 bg-[#1C1C1C] rounded-xl flex items-center justify-center mx-auto mb-3">
+          <Film size={18} className="text-[#444]" />
+        </div>
+        <p className="text-sm text-[#888880]">No videos published yet.</p>
+        <p className="text-xs text-[#444] mt-1">Your first video will appear here once published.</p>
       </div>
     );
   }
 
   return (
-    <div className="space-y-4">
-      <h2 className="text-lg font-bold mb-4">Activity Feed</h2>
-      <div className="grid gap-4">
-        {videos.map((video) => (
-          <div key={video.id} className="flex items-center justify-between p-4 bg-gray-50 rounded-lg border border-gray-100">
-            <div className="flex items-center gap-4">
-              <div className="w-12 h-12 bg-black rounded-md flex items-center justify-center text-white text-xs">
-                VID
-              </div>
-              <div>
-                <p className="font-medium text-sm">Video Published ✅</p>
-                <p className="text-xs text-gray-500">{new Date(video.published_at).toLocaleDateString()}</p>
-              </div>
-            </div>
-            <div className="text-right">
-              <p className="font-bold text-sm">{video.view_count.toLocaleString()} views</p>
-              <a href={video.url} target="_blank" className="text-xs text-blue-600 underline">View Video</a>
-            </div>
+    <div className="space-y-2">
+      {videos.map((video) => (
+        <div
+          key={video.id}
+          className="bg-[#141414] border border-[#222] rounded-xl px-5 py-4 flex items-center gap-4 hover:border-[#2A2A2A] transition-colors"
+        >
+          <div className="w-10 h-10 bg-[#1C1C1C] rounded-lg flex items-center justify-center flex-shrink-0">
+            <Film size={16} className="text-[#888880]" />
           </div>
-        ))}
-      </div>
+
+          <div className="flex-1 min-w-0">
+            <p className="text-sm font-medium text-[#F0EDE8] truncate">Video Published</p>
+            <p className="text-xs text-[#888880] mt-0.5">
+              {new Date(video.published_at).toLocaleDateString('en-US', {
+                month: 'short', day: 'numeric', year: 'numeric',
+              })}
+            </p>
+          </div>
+
+          <div className="flex items-center gap-4 flex-shrink-0">
+            <div className="flex items-center gap-1.5 text-sm text-[#F0EDE8]">
+              <Eye size={13} className="text-[#888880]" />
+              <span className="font-medium">{video.view_count.toLocaleString()}</span>
+            </div>
+            <a
+              href={video.url}
+              target="_blank"
+              rel="noreferrer"
+              className="flex items-center gap-1 text-xs text-[#F59E0B] hover:text-[#FBBF24] transition-colors"
+            >
+              View <ExternalLink size={11} />
+            </a>
+          </div>
+        </div>
+      ))}
     </div>
   );
 }

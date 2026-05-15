@@ -2,7 +2,7 @@ import { VideoJob } from '@reelforge/shared';
 import { updateJobStatus, supabase } from '@reelforge/db';
 import ollama from 'ollama';
 
-export async function generateRoadmap(userId: string, topic: string) {
+export async function generateRoadmap(userId: string, topic: string, existingRoadmapId?: string) {
   console.log(`Generating 30-day roadmap for topic: ${topic}`);
 
   const prompt = `Act as a viral content strategist. Create a 30-day content roadmap for a YouTube Shorts channel about ${topic}.
@@ -23,16 +23,18 @@ export async function generateRoadmap(userId: string, topic: string) {
 
     const roadmap = JSON.parse(response.response);
 
-    // Save roadmap to DB
-    const { data: roadmapData, error: roadmapError } = await supabase
-      .from('roadmaps')
-      .insert({ user_id: userId, topic })
-      .select()
-      .single();
-
-    if (roadmapError) throw roadmapError;
-
-    const roadmapId = roadmapData.id;
+    // Use pre-created roadmap row if provided (created by the API route),
+    // otherwise insert a new one (backward compat with direct worker calls)
+    let roadmapId = existingRoadmapId;
+    if (!roadmapId) {
+      const { data: roadmapData, error: roadmapError } = await supabase
+        .from('roadmaps')
+        .insert({ user_id: userId, topic })
+        .select()
+        .single();
+      if (roadmapError) throw roadmapError;
+      roadmapId = roadmapData.id;
+    }
     const items = roadmap.map((item: any) => ({
       roadmap_id: roadmapId,
       day: item.day,

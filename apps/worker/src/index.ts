@@ -13,10 +13,36 @@ import { fetchBroll } from './lib/pexels';
 import { generateCaptions, saveCaptionsSrt } from './lib/captions';
 import { assembleVideo } from './lib/ffmpeg';
 import { uploadToYouTube } from './lib/youtube';
+import { stripScriptMarkers } from './lib/script-markers';
+import { getUserVoiceCloneUrl } from './lib/voice-clone';
 
-const REDIS_URL = process.env.REDIS_URL || 'redis://localhost:6379';
-const TEMP_BASE = process.env.TEMP_DIR || (process.platform === 'win32' ? 'C:/temp/reelforge' : '/tmp/reelforge');
-const TTS_URL = process.env.TTS_SERVICE_URL || 'http://localhost:8000';
+const CHATTERBOX_URL = process.env.CHATTERBOX_SERVICE_URL || 'http://localhost:8002';
+const REDIS_URL      = process.env.REDIS_URL || 'redis://localhost:6379';
+
+async function waitForChatterbox(timeoutMs = 5 * 60 * 1000): Promise<boolean> {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    try {
+      const res = await axios.get(`${CHATTERBOX_URL}/health`, { timeout: 5000 });
+      if (res.data?.model_error) {
+        console.warn(`[Chatterbox] Model load error: ${res.data.model_error}`);
+        return false;
+      }
+      if (res.data?.model_loaded) return true;
+      console.log('[Chatterbox] Model still loading, waiting…');
+    } catch {
+      console.warn('[Chatterbox] Service not reachable');
+      return false;
+    }
+    await new Promise((r) => setTimeout(r, 5000));
+  }
+  console.warn('[Chatterbox] Timed out waiting for model');
+  return false;
+}
+const TEMP_BASE      = process.env.TEMP_DIR || (process.platform === 'win32' ? 'C:/temp/reelforge' : '/tmp/reelforge');
+const TTS_URL        = process.env.TTS_SERVICE_URL || 'http://localhost:8000';
+// Permanent local storage for finished videos (served by the web app's /api/videos proxy)
+const VIDEO_DIR      = process.env.VIDEO_OUTPUT_DIR || (process.platform === 'win32' ? 'C:/reelforge/videos' : '/var/reelforge/videos');
 
 const redis = new Redis(REDIS_URL, { maxRetriesPerRequest: null });
 
@@ -100,15 +126,15 @@ const worker = new Worker(
     // ROADMAP GENERATION
     // ──────────────────────────────────────────
     if (job.name === 'generate-roadmap') {
-      const { userId, topic } = job.data;
-      await generateRoadmap(userId, topic);
+      const { userId, topic, roadmapId } = job.data;
+      await generateRoadmap(userId, topic, roadmapId);
       return;
     }
 
     // ──────────────────────────────────────────
     // VIDEO GENERATION PIPELINE
     // ──────────────────────────────────────────
-    const { id, topic, user_id } = job.data;
+    const { id, topic, user_id, duration_minutes, language = 'en' } = job.data;
     const jobDir = path.join(TEMP_BASE, id);
     await fs.mkdir(jobDir, { recursive: true });
 
@@ -127,7 +153,7 @@ const worker = new Worker(
       const angle = roadmapItem?.angle ?? topic;
       const cta   = roadmapItem?.cta   ?? 'Follow for daily tips!';
 
-      const script = await generateScript(topic, hook, angle, cta);
+      const script = await generateScript(topic, hook, angle, cta, duration_minutes ?? 1);
 
       await setStatus(id, 'scripting', {
         script: script.narration,
@@ -139,11 +165,46 @@ const worker = new Worker(
       console.log(`[${id}] Stage 2: TTS synthesis`);
 
       const audioPath = path.join(jobDir, 'narration.mp3');
-      await axios.post(`${TTS_URL}/synthesize`, {
-        text: script.narration,
-        voice: 'af_heart',
-        output_path: audioPath,
-      });
+      const cleanText = stripScriptMarkers(script.narration);
+      const referenceUrl = await getUserVoiceCloneUrl(user_id, language);
+
+      if (referenceUrl) {
+        let chatterboxOk = false;
+        const modelReady = await waitForChatterbox();
+
+        if (modelReady) {
+          try {
+            console.log(`[${id}] TTS: Chatterbox voice clone (${language})`);
+            await axios.post(`${CHATTERBOX_URL}/synthesize`, {
+              text: cleanText,
+              language,
+              reference_url: referenceUrl,
+              output_path: audioPath,
+            }, { timeout: 10 * 60 * 1000 });
+            chatterboxOk = true;
+          } catch (chatterboxErr: any) {
+            const reason = chatterboxErr.response?.data?.detail ?? chatterboxErr.message;
+            console.warn(`[${id}] TTS: Chatterbox synthesis failed (${reason}), falling back to edge-tts`);
+          }
+        } else {
+          console.warn(`[${id}] TTS: Chatterbox not available, falling back to edge-tts`);
+        }
+
+        if (!chatterboxOk) {
+          await axios.post(`${TTS_URL}/synthesize`, {
+            text: cleanText,
+            voice: 'af_heart',
+            output_path: audioPath,
+          }, { timeout: 5 * 60 * 1000 });
+        }
+      } else {
+        console.log(`[${id}] TTS: edge-tts fallback (no clone for ${language})`);
+        await axios.post(`${TTS_URL}/synthesize`, {
+          text: cleanText,
+          voice: 'af_heart',
+          output_path: audioPath,
+        }, { timeout: 5 * 60 * 1000 });
+      }
 
       await setStatus(id, 'tts', { audio_url: audioPath });
 
@@ -151,8 +212,7 @@ const worker = new Worker(
       await setStatus(id, 'fetching_broll');
       console.log(`[${id}] Stage 3: Fetching B-roll (${script.scenes.length} scenes)`);
 
-      const queries = script.scenes.map(s => s.query);
-      const clipPaths = await fetchBroll(id, queries, path.join(jobDir, 'broll'));
+      const clipPaths = await fetchBroll(id, script.scenes, path.join(jobDir, 'broll'), topic);
 
       // ── Stage 4: Captions ──────────────────
       await setStatus(id, 'captions');
@@ -177,50 +237,61 @@ const worker = new Worker(
         tempDir: jobDir,
       });
 
-      // ── Stage 6: Upload ────────────────────
+      // ── Stage 6: Persist locally ───────────
       await setStatus(id, 'uploading');
-      console.log(`[${id}] Stage 6: Uploading to YouTube`);
+      console.log(`[${id}] Stage 6: Saving videos to local storage`);
 
-      let shortsUrl = '';
-      let youtubeUrl = '';
+      // Copy assembled videos to permanent local storage
+      const videoJobDir = path.join(VIDEO_DIR, id);
+      await fs.mkdir(videoJobDir, { recursive: true });
+      const localShortsPath  = path.join(videoJobDir, 'shorts.mp4');
+      const localYoutubePath = path.join(videoJobDir, 'youtube.mp4');
+      await fs.copyFile(shortsPath, localShortsPath);
+      await fs.copyFile(youtubePath, localYoutubePath);
 
+      // Local web-accessible URLs (proxied by /api/videos)
+      const localShortsUrl  = `/api/videos/${id}/shorts.mp4`;
+      const localYoutubeUrl = `/api/videos/${id}/youtube.mp4`;
+
+      // Try YouTube upload (optional — skip if not configured)
+      let ytShortsUrl  = '';
+      let ytYoutubeUrl = '';
       try {
-        const shorts = await uploadToYouTube(
-          user_id, shortsPath,
-          script.seo_title, script.seo_description, script.seo_tags,
-          true
-        );
-        shortsUrl = shorts.url;
+        const shorts = await uploadToYouTube(user_id, localShortsPath,
+          script.seo_title, script.seo_description, script.seo_tags, true);
+        ytShortsUrl = shorts.url;
 
-        const yt = await uploadToYouTube(
-          user_id, youtubePath,
-          script.seo_title, script.seo_description, script.seo_tags,
-          false
-        );
-        youtubeUrl = yt.url;
+        const yt = await uploadToYouTube(user_id, localYoutubePath,
+          script.seo_title, script.seo_description, script.seo_tags, false);
+        ytYoutubeUrl = yt.url;
+        console.log(`[${id}] YouTube upload: ${ytShortsUrl}`);
       } catch (uploadErr) {
-        console.error(`[${id}] YouTube upload error:`, (uploadErr as Error).message);
+        console.log(`[${id}] YouTube upload skipped: ${(uploadErr as Error).message}`);
       }
 
       // ── Stage 7: Complete ──────────────────
-      await setStatus(id, 'completed', { shorts_url: shortsUrl, youtube_url: youtubeUrl });
+      await setStatus(id, 'completed', {
+        shorts_url:  localShortsUrl,
+        youtube_url: ytYoutubeUrl || localYoutubeUrl,
+      });
 
       await supabase.from('published_videos').insert({
         video_job_id: id,
         user_id,
-        url: shortsUrl || youtubeUrl,
-        shorts_url: shortsUrl,
-        youtube_url: youtubeUrl,
-        platform: 'youtube',
+        url:         ytShortsUrl  || localShortsUrl,
+        shorts_url:  localShortsUrl,
+        youtube_url: ytYoutubeUrl || localYoutubeUrl,
+        platform: 'local',
         view_count: 0,
       });
 
-      console.log(`[${id}] Done. Shorts: ${shortsUrl || '(no upload)'} | YT: ${youtubeUrl || '(no upload)'}`);
+      console.log(`[${id}] Done. Local: ${localShortsPath}`);
 
     } catch (err: any) {
       await setStatus(id, 'failed', { error: err.message });
       throw err;
     } finally {
+      // Remove only the temp build dir — the copied videos in VIDEO_DIR are kept
       await fs.rm(jobDir, { recursive: true, force: true }).catch(() => {});
     }
   },

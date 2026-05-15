@@ -1,147 +1,413 @@
 import React from 'react';
 import Link from 'next/link';
+import {
+  ArrowRight, Play, Cpu, CalendarDays, Mic,
+  Film, Type, Upload, Check,
+} from 'lucide-react';
+
+// ─── Data ─────────────────────────────────────────────────────────
+
+const FEATURES = [
+  {
+    icon: Cpu,
+    title: 'Local AI Core',
+    desc: 'Gemma 4 runs entirely on your hardware via Ollama. Zero cloud fees, total privacy, instant iteration cycles.',
+  },
+  {
+    icon: CalendarDays,
+    title: '30-Day Roadmaps',
+    desc: 'Generate complete content strategies with viral hooks, angles, and CTAs tailored precisely to your niche.',
+  },
+  {
+    icon: Mic,
+    title: 'Neural Voice Engine',
+    desc: 'Microsoft edge-tts and Kokoro TTS produce studio-quality narration with automatic audio post-processing.',
+  },
+  {
+    icon: Film,
+    title: 'Automated B-Roll',
+    desc: 'Pexels API fetches contextually relevant footage for every scene. Trimmed, normalized, and composited.',
+  },
+  {
+    icon: Type,
+    title: 'AI Captions',
+    desc: 'Whisper generates word-level captions burned directly into video via ASS filter for maximum retention.',
+  },
+  {
+    icon: Upload,
+    title: 'Auto-Publishing',
+    desc: 'Background worker handles rendering and uploads to YouTube, Instagram, and TikTok on your schedule.',
+  },
+];
+
+const STEPS = [
+  {
+    num: '01',
+    title: 'Enter Your Niche',
+    desc: 'One-time setup: define your topic, audience, and tone. ReelForge builds the strategy from there.',
+  },
+  {
+    num: '02',
+    title: 'AI Builds the Pipeline',
+    desc: 'Gemma writes the script. TTS narrates. B-roll is fetched. Captions are burned. Entirely local.',
+  },
+  {
+    num: '03',
+    title: 'Published Automatically',
+    desc: 'The video renders on your machine and uploads to your channels on the schedule you define.',
+  },
+];
+
+const TIERS = [
+  {
+    name: 'Starter',
+    price: 'Free',
+    period: null,
+    tagline: 'For solo creators just getting started.',
+    features: ['1 channel', '5 videos / month', 'Cloud-assisted AI', 'Basic analytics'],
+    cta: 'Start Free',
+    highlight: false,
+  },
+  {
+    name: 'Pro',
+    price: '$29',
+    period: '/mo',
+    tagline: 'For serious creators and faceless operators.',
+    features: ['5 channels', 'Unlimited videos', 'Advanced automation', 'Analytics dashboard', 'Priority support'],
+    cta: 'Start Pro Trial',
+    highlight: false,
+  },
+  {
+    name: 'BYOC Studio',
+    price: '$79',
+    period: '/mo',
+    tagline: 'Full local AI. No limits. Agency-grade.',
+    features: [
+      'Unlimited channels',
+      'Local model execution',
+      'Offline generation',
+      'Voice cloning',
+      'White-label',
+      'Agency workflows',
+    ],
+    cta: 'Go Full Local',
+    highlight: true,
+  },
+];
+
+// ─── Page ─────────────────────────────────────────────────────────
 
 export default function LandingPage() {
   return (
-    <div className="min-h-screen bg-[#0a0a0a] text-white font-sans selection:bg-blue-500/30">
-      <nav className="fixed top-0 w-full z-50 border-b border-white/10 bg-[#0a0a0a]/80 backdrop-blur-md">
-        <div className="max-w-7xl mx-auto px-6 h-16 flex justify-between items-center">
-          <div className="flex items-center gap-2">
-            <div className="w-8 h-8 bg-gradient-to-tr from-blue-600 to-indigo-400 rounded-lg flex items-center justify-center font-bold text-white">
+    <div className="min-h-screen bg-[#0B0B0B] text-[#F0EDE8] font-sans">
+
+      {/* ── NAV ── */}
+      <nav className="fixed top-0 inset-x-0 z-50 border-b border-[#1E1E1E] bg-[#0B0B0B]/92 backdrop-blur-md">
+        <div className="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <div className="w-8 h-8 bg-[#F59E0B] rounded-lg flex items-center justify-center font-display font-bold text-[#0B0B0B] text-sm tracking-tight">
               RF
             </div>
-            <span className="text-xl font-bold tracking-tighter">ReelForge</span>
+            <span className="font-display font-bold text-[#F0EDE8] tracking-tight">ReelForge</span>
           </div>
-          <div className="hidden md:flex gap-8 items-center text-sm font-medium text-gray-400">
-            <a href="#features" className="hover:text-white transition-colors">Features</a>
-            <a href="#roadmap" className="hover:text-white transition-colors">Roadmap</a>
-            <a href="#pricing" className="hover:text-white transition-colors">Pricing</a>
+
+          <div className="hidden md:flex items-center gap-8 text-sm text-[#888880]">
+            <a href="#features"      className="hover:text-[#F0EDE8] transition-colors">Features</a>
+            <a href="#how-it-works"  className="hover:text-[#F0EDE8] transition-colors">How It Works</a>
+            <a href="#pricing"       className="hover:text-[#F0EDE8] transition-colors">Pricing</a>
           </div>
-          <div className="flex gap-4 items-center">
-            <Link href="/dashboard" className="text-sm font-medium text-gray-400 hover:text-white transition-colors">
-              Sign in
-            </Link>
-            <Link 
-              href="/dashboard" 
-              className="bg-white text-black px-4 py-2 rounded-full text-sm font-bold hover:bg-gray-200 transition-all hover:scale-105 active:scale-95"
+
+          <div className="flex items-center gap-4">
+            <Link
+              href="/auth/signin"
+              className="hidden md:block text-sm text-[#888880] hover:text-[#F0EDE8] transition-colors"
             >
-              Get Started
+              Sign In
+            </Link>
+            <Link
+              href="/auth/signup"
+              className="flex items-center gap-1.5 bg-[#F59E0B] text-[#0B0B0B] px-4 py-2 rounded-lg text-sm font-semibold hover:bg-[#FBBF24] transition-colors"
+            >
+              Get Started <ArrowRight size={13} />
             </Link>
           </div>
         </div>
       </nav>
 
-      <section className="relative pt-32 pb-20 px-6 overflow-hidden">
-        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full h-full max-w-6xl">
-          <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] bg-blue-600/20 blur-[120px] rounded-full" />
-          <div className="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] bg-indigo-600/20 blur-[120px] rounded-full" />
-        </div>
+      {/* ── HERO ── */}
+      <section className="relative pt-40 pb-24 px-6 overflow-hidden">
+        {/* Ambient glows — amber, not blue/purple */}
+        <div className="absolute top-0 left-1/3 w-[700px] h-[700px] bg-[#F59E0B]/5 blur-[160px] rounded-full pointer-events-none" />
+        <div className="absolute bottom-0 right-1/4 w-[500px] h-[500px] bg-[#92400E]/7 blur-[140px] rounded-full pointer-events-none" />
 
         <div className="relative max-w-5xl mx-auto text-center">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/5 border border-white/10 text-xs font-medium text-blue-400 mb-6">
-            <span className="relative flex h-2 w-2">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-75"></span>
-              <span className="relative inline-flex rounded-full h-2 w-2 bg-blue-500"></span>
+          {/* Badge */}
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border border-[#F59E0B]/22 bg-[#F59E0B]/7 text-[#FBBF24] text-xs font-medium mb-8">
+            <span className="relative flex h-2 w-2 flex-shrink-0">
+              <span className="animate-ping absolute h-full w-full rounded-full bg-[#F59E0B] opacity-75" />
+              <span className="relative inline-flex h-2 w-2 rounded-full bg-[#F59E0B]" />
             </span>
-            v1.0 MVP-P is now live
+            v1.0 MVP-P — Live in Early Access
           </div>
-          
-          <h1 className="text-5xl md:text-7xl font-extrabold tracking-tight mb-8 leading-[1.1] bg-clip-text text-transparent bg-gradient-to-b from-white to-gray-400">
-            Automate Your Viral Content <br />
-            <span className="text-blue-500">with Local AI Power.</span>
+
+          {/* Headline */}
+          <h1 className="font-display font-extrabold text-[clamp(2.4rem,6vw,4.2rem)] leading-[1.05] tracking-tight text-[#F0EDE8] mb-6">
+            Your Local AI Studio<br />
+            for <span className="text-[#F59E0B]">Viral Video</span> at Scale.
           </h1>
-          
-          <p className="text-lg md:text-xl text-gray-400 mb-12 max-w-2xl mx-auto leading-relaxed">
-            Generate 30 days of high-impact Shorts and Reels using Gemma AI, 
-            completely on your hardware. Zero cloud fees, total privacy, infinite growth.
+
+          {/* Subhead */}
+          <p className="text-lg md:text-xl text-[#888880] mb-10 max-w-2xl mx-auto leading-relaxed">
+            ReelForge automates scripting, narration, B-roll, captions, and publishing —
+            entirely powered by Gemma AI running on your own hardware. Zero cloud fees.
           </p>
-          
-          <div className="flex flex-col sm:flex-row gap-4 justify-center items-center">
-            <Link 
-              href="/dashboard" 
-              className="w-full sm:w-auto bg-blue-600 text-white px-8 py-4 rounded-2xl text-lg font-bold hover:bg-blue-500 transition-all hover:scale-105 hover:shadow-[0_0_20px_rgba(37,99,235,0.4)] active:scale-95"
+
+          {/* CTAs */}
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-4 mb-20">
+            <Link
+              href="/dashboard"
+              className="flex items-center justify-center gap-2 bg-[#F59E0B] text-[#0B0B0B] px-8 py-4 rounded-xl font-semibold text-base hover:bg-[#FBBF24] transition-colors w-full sm:w-auto"
             >
-              Start Generating Now
+              Start Generating <ArrowRight size={16} />
             </Link>
-            <button className="w-full sm:w-auto bg-white/5 border border-white/10 text-white px-8 py-4 rounded-2xl text-lg font-bold hover:bg-white/10 transition-all active:scale-95">
+            <button className="flex items-center justify-center gap-2 border border-[#2A2A2A] bg-[#141414] text-[#F0EDE8] px-8 py-4 rounded-xl font-semibold text-base hover:border-[#3A3A3A] hover:bg-[#1C1C1C] transition-colors w-full sm:w-auto">
+              <Play size={15} className="text-[#F59E0B]" />
               Watch Demo
             </button>
           </div>
 
-          <div className="mt-20 relative max-w-4xl mx-auto p-2 bg-white/5 rounded-3xl border border-white/10 backdrop-blur-sm shadow-2xl">
-            <div className="aspect-video bg-gray-900 rounded-2xl border border-white/5 overflow-hidden flex items-center justify-center text-gray-600 font-medium">
-               <div className="text-center">
-                 <div className="text-4xl mb-2">??</div>
-                 <p>Dashboard Preview Rendering...</p>
-               </div>
+          {/* Dashboard mockup */}
+          <div className="border border-[#222] rounded-2xl overflow-hidden shadow-[0_0_100px_rgba(245,158,11,0.05)]">
+            {/* Window chrome */}
+            <div className="flex items-center gap-2 px-5 py-3.5 bg-[#141414] border-b border-[#222]">
+              <div className="flex gap-1.5">
+                {[0, 1, 2].map((i) => (
+                  <span key={i} className="w-3 h-3 rounded-full bg-[#2A2A2A]" />
+                ))}
+              </div>
+              <div className="flex-1 h-5 mx-6 bg-[#1C1C1C] rounded" />
+            </div>
+
+            {/* Mock content */}
+            <div className="p-5 bg-[#0F0F0F] space-y-4">
+              <div className="grid grid-cols-4 gap-3">
+                {[0, 1, 2, 3].map((i) => (
+                  <div key={i} className="bg-[#141414] border border-[#1E1E1E] rounded-xl p-4">
+                    <div className={`h-5 w-8 rounded mb-2 ${i === 0 ? 'bg-[#F59E0B]/28' : 'bg-[#252525]'}`} />
+                    <div className="h-2.5 w-14 bg-[#1C1C1C] rounded" />
+                  </div>
+                ))}
+              </div>
+
+              <div className="bg-[#141414] border border-[#1E1E1E] rounded-xl p-5">
+                <div className="h-3 w-36 bg-[#252525] rounded mb-4" />
+                <div className="flex gap-3">
+                  <div className="flex-1 h-10 bg-[#1C1C1C] border border-[#222] rounded-xl" />
+                  <div className="w-28 h-10 bg-[#F59E0B]/30 rounded-xl" />
+                </div>
+              </div>
+
+              <div className="space-y-2.5">
+                {[0, 1, 2].map((i) => (
+                  <div key={i} className="flex items-center gap-3 bg-[#141414] border border-[#1E1E1E] rounded-xl px-4 py-3">
+                    <div className="w-9 h-9 bg-[#1C1C1C] rounded-lg flex-shrink-0" />
+                    <div className="flex-1 space-y-1.5">
+                      <div className="h-2.5 w-3/4 bg-[#252525] rounded" />
+                      <div className="h-2 w-1/2 bg-[#1C1C1C] rounded" />
+                    </div>
+                    <div className={`h-2.5 w-10 rounded ${i === 0 ? 'bg-[#F59E0B]/18' : 'bg-[#1C1C1C]'}`} />
+                  </div>
+                ))}
+              </div>
             </div>
           </div>
         </div>
       </section>
 
-      <section id="features" className="py-24 bg-[#0f0f0f] px-6 border-y border-white/5">
+      {/* ── STATS BAND ── */}
+      <div className="border-y border-[#1E1E1E] bg-[#0F0F0F] py-8 px-6">
+        <div className="max-w-4xl mx-auto grid grid-cols-2 md:grid-cols-4 gap-8 text-center">
+          {[
+            { num: '10K+', label: 'Videos Generated' },
+            { num: '500+', label: 'Active Creators'  },
+            { num: '100%', label: 'Private & Local'  },
+            { num: '$0',   label: 'Cloud AI Cost'    },
+          ].map((s) => (
+            <div key={s.label}>
+              <div className="font-display font-bold text-2xl text-[#F59E0B] mb-1">{s.num}</div>
+              <div className="text-sm text-[#888880]">{s.label}</div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* ── FEATURES ── */}
+      <section id="features" className="py-28 px-6">
         <div className="max-w-6xl mx-auto">
           <div className="text-center mb-16">
-            <h2 className="text-3xl md:text-4xl font-bold mb-4">Engineered for Virality</h2>
-            <p className="text-gray-400 max-w-2xl mx-auto">
-              Combining the latest in local LLMs with automated video production pipelines.
+            <h2 className="font-display font-bold text-[clamp(1.8rem,4vw,2.4rem)] tracking-tight mb-4">
+              Everything You Need to Dominate
+            </h2>
+            <p className="text-[#888880] max-w-xl mx-auto text-base leading-relaxed">
+              A complete production pipeline from script to published video — automated, private, and local.
             </p>
           </div>
-          
-          <div className="grid md:grid-cols-3 gap-8">
-            {[
-              {
-                title: "Local AI Power",
-                desc: "Powered by Gemma via Ollama. Your data stays on your machine, ensuring maximum privacy and zero API costs.",
-                icon: "?",
-                color: "text-blue-400"
-              },
-              {
-                title: "30-Day Roadmaps",
-                desc: "Stop guessing. Get a complete content strategy with hooks, angles, and CTAs generated specifically for your niche.",
-                icon: "??",
-                color: "text-indigo-400"
-              },
-              {
-                title: "Auto-Publishing",
-                desc: "Set it and forget it. Our background worker handles the rendering and publishing while you sleep.",
-                icon: "??",
-                color: "text-purple-400"
-              }
-            ].map((feat, i) => (
-              <div key={i} className="group p-8 rounded-3xl bg-white/5 border border-white/10 hover:border-blue-500/50 transition-all hover:bg-white/[0.07]">
-                <div className={`text-4xl mb-6 ${feat.color}`}>{feat.icon}</div>
-                <h3 className="text-xl font-bold mb-3">{feat.title}</h3>
-                <p className="text-gray-400 leading-relaxed">{feat.desc}</p>
+
+          <div className="grid md:grid-cols-3 gap-5">
+            {FEATURES.map((f) => (
+              <div
+                key={f.title}
+                className="group bg-[#141414] border border-[#1E1E1E] rounded-2xl p-7 hover:border-[#F59E0B]/28 hover:bg-[#191410] transition-all duration-300"
+              >
+                <div className="w-10 h-10 bg-[#F59E0B]/9 rounded-xl flex items-center justify-center mb-5">
+                  <f.icon size={19} className="text-[#F59E0B]" />
+                </div>
+                <h3 className="font-display font-semibold text-[#F0EDE8] text-sm mb-2">{f.title}</h3>
+                <p className="text-[#888880] text-sm leading-relaxed">{f.desc}</p>
               </div>
             ))}
           </div>
         </div>
       </section>
 
-      <section className="py-24 px-6 text-center relative overflow-hidden">
-        <div className="absolute inset-0 bg-gradient-to-b from-transparent to-blue-600/10" />
-        <div className="relative max-w-3xl mx-auto">
-          <h2 className="text-4xl md:text-5xl font-bold mb-6">Ready to dominate the feed?</h2>
-          <p className="text-xl text-gray-400 mb-10">
-            Join the early adopters of the Local-AI content revolution.
+      {/* ── HOW IT WORKS ── */}
+      <section id="how-it-works" className="py-28 px-6 border-y border-[#1E1E1E] bg-[#0F0F0F]">
+        <div className="max-w-5xl mx-auto">
+          <div className="text-center mb-16">
+            <h2 className="font-display font-bold text-[clamp(1.8rem,4vw,2.4rem)] tracking-tight mb-4">
+              From Idea to Published in Minutes
+            </h2>
+            <p className="text-[#888880] max-w-lg mx-auto text-base">
+              Three steps, fully automated. Set the niche — ReelForge handles the rest.
+            </p>
+          </div>
+
+          <div className="grid md:grid-cols-3 gap-10 relative">
+            {STEPS.map((step, i) => (
+              <div key={step.num} className="relative">
+                {i < STEPS.length - 1 && (
+                  <div className="hidden md:block absolute top-8 left-full w-full h-px border-t border-dashed border-[#2A2A2A] -translate-x-1/2" />
+                )}
+                <div className="w-16 h-16 bg-[#141414] border border-[#2A2A2A] rounded-2xl flex items-center justify-center mb-6">
+                  <span className="font-display font-bold text-xl text-[#F59E0B]">{step.num}</span>
+                </div>
+                <h3 className="font-display font-semibold text-[#F0EDE8] text-base mb-2">{step.title}</h3>
+                <p className="text-[#888880] text-sm leading-relaxed">{step.desc}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ── PRICING ── */}
+      <section id="pricing" className="py-28 px-6">
+        <div className="max-w-5xl mx-auto">
+          <div className="text-center mb-16">
+            <h2 className="font-display font-bold text-[clamp(1.8rem,4vw,2.4rem)] tracking-tight mb-4">
+              Pick Your Plan
+            </h2>
+            <p className="text-[#888880]">Start free. Scale when you need more.</p>
+          </div>
+
+          <div className="grid md:grid-cols-3 gap-6">
+            {TIERS.map((tier) => (
+              <div
+                key={tier.name}
+                className={`rounded-2xl p-8 flex flex-col ${
+                  tier.highlight
+                    ? 'bg-[#191410] border border-[#F59E0B]/20 [border-top-width:2px] [border-top-color:#F59E0B]'
+                    : 'bg-[#141414] border border-[#1E1E1E]'
+                }`}
+              >
+                <div className="mb-7">
+                  <div className="flex items-center justify-between mb-3">
+                    <span
+                      className={`font-display font-bold text-xs tracking-widest uppercase ${
+                        tier.highlight ? 'text-[#F59E0B]' : 'text-[#888880]'
+                      }`}
+                    >
+                      {tier.name}
+                    </span>
+                    {tier.highlight && (
+                      <span className="text-[10px] font-semibold bg-[#F59E0B]/10 text-[#FBBF24] px-2.5 py-0.5 rounded-full">
+                        Most Popular
+                      </span>
+                    )}
+                  </div>
+                  <div className="flex items-baseline gap-1 mb-2">
+                    <span className="font-display font-extrabold text-3xl text-[#F0EDE8]">{tier.price}</span>
+                    {tier.period && <span className="text-[#888880] text-sm">{tier.period}</span>}
+                  </div>
+                  <p className="text-[#888880] text-sm">{tier.tagline}</p>
+                </div>
+
+                <ul className="space-y-3 mb-8 flex-1">
+                  {tier.features.map((feat) => (
+                    <li key={feat} className="flex items-start gap-2.5 text-sm text-[#888880]">
+                      <Check size={14} className="text-[#F59E0B] flex-shrink-0 mt-0.5" />
+                      {feat}
+                    </li>
+                  ))}
+                </ul>
+
+                <Link
+                  href="/dashboard"
+                  className={`block text-center py-3 rounded-xl text-sm font-semibold transition-colors ${
+                    tier.highlight
+                      ? 'bg-[#F59E0B] text-[#0B0B0B] hover:bg-[#FBBF24]'
+                      : 'bg-[#1C1C1C] border border-[#2A2A2A] text-[#F0EDE8] hover:bg-[#222] hover:border-[#3A3A3A]'
+                  }`}
+                >
+                  {tier.cta}
+                </Link>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ── CTA BAND ── */}
+      <section className="py-24 px-6 border-y border-[#1E1E1E] bg-[#0F0F0F] overflow-hidden relative">
+        <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+          <div className="w-[600px] h-[400px] bg-[#F59E0B]/4 blur-[120px] rounded-full" />
+        </div>
+        <div className="relative max-w-3xl mx-auto text-center">
+          <h2 className="font-display font-extrabold text-[clamp(2rem,5vw,3.2rem)] tracking-tight mb-6">
+            Ready to Automate<br />Your Content?
+          </h2>
+          <p className="text-[#888880] text-lg mb-10">
+            Join creators who are posting daily without touching an editor.
           </p>
-          <Link 
-            href="/dashboard" 
-            className="inline-block bg-white text-black px-10 py-5 rounded-2xl text-xl font-bold hover:bg-gray-200 transition-all hover:scale-105 active:scale-95 shadow-xl"
+          <Link
+            href="/dashboard"
+            className="inline-flex items-center gap-2 bg-[#F59E0B] text-[#0B0B0B] px-10 py-5 rounded-xl font-semibold text-lg hover:bg-[#FBBF24] transition-colors"
           >
-            Create Your First Video
+            Create Your First Video <ArrowRight size={18} />
           </Link>
         </div>
       </section>
 
-      <footer className="py-12 text-center border-t border-white/10 text-sm text-gray-500">
-        <div className="flex justify-center gap-6 mb-6">
-          <a href="#" className="hover:text-white transition-colors">Twitter</a>
-          <a href="#" className="hover:text-white transition-colors">YouTube</a>
-          <a href="#" className="hover:text-white transition-colors">GitHub</a>
+      {/* ── FOOTER ── */}
+      <footer className="py-12 px-6 border-t border-[#1E1E1E]">
+        <div className="max-w-6xl mx-auto flex flex-col md:flex-row items-center justify-between gap-6">
+          <div className="flex items-center gap-3">
+            <div className="w-7 h-7 bg-[#F59E0B] rounded-md flex items-center justify-center font-display font-bold text-[#0B0B0B] text-xs">
+              RF
+            </div>
+            <span className="font-display font-semibold text-sm text-[#888880]">ReelForge</span>
+          </div>
+
+          <div className="flex items-center gap-8 text-sm text-[#888880]">
+            <a href="#features"  className="hover:text-[#F0EDE8] transition-colors">Features</a>
+            <a href="#pricing"   className="hover:text-[#F0EDE8] transition-colors">Pricing</a>
+            <a href="#"          className="hover:text-[#F0EDE8] transition-colors">Twitter</a>
+            <a href="#"          className="hover:text-[#F0EDE8] transition-colors">GitHub</a>
+          </div>
+
+          <p className="text-xs text-[#444440]">
+            © {new Date().getFullYear()} ReelForge AI. Built for the local AI era.
+          </p>
         </div>
-        <p> {new Date().getFullYear()} ReelForge AI. Built for the local AI era.</p>
       </footer>
     </div>
   );

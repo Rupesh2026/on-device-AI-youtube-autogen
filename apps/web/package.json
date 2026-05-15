@@ -2,24 +2,34 @@
   "name": "reelforge-web",
   "version": "0.1.0",
   "private": true,
+  "scripts": {
+    "predev": "node -e \"var f=require('fs');['.next/cache/webpack','.next/static/css'].forEach(function(p){try{f.rmSync(p,{recursive:true,force:true})}catch(e){}})\"",
+    "dev": "next dev -p 3033",
+    "build": "next build",
+    "start": "next start -p 3033",
+    "lint": "next lint"
+  },
   "dependencies": {
+    "@reelforge/shared": "workspace:*",
+    "@supabase/ssr": "^0.10.3",
+    "@supabase/supabase-js": "^2.45.0",
+    "bullmq": "^5.76.8",
+    "clsx": "^2.1.1",
+    "ioredis": "^5.10.1",
+    "lucide-react": "^0.363.0",
     "next": "15.0.0",
     "react": "18.3.1",
     "react-dom": "18.3.1",
-    "@supabase/supabase-js": "^2.45.0",
-    "@reelforge/shared": "workspace:*",
-    "zod": "^3.23.8",
-    "lucide-react": "^0.363.0",
-    "clsx": "^2.1.1",
-    "tailwind-merge": "^2.3.0"
+    "tailwind-merge": "^2.3.0",
+    "zod": "^3.23.8"
   },
   "devDependencies": {
-    "typescript": "^5.0.0",
     "@types/node": "^20.0.0",
     "@types/react": "^18.0.0",
     "@types/react-dom": "^18.0.0",
-    "tailwindcss": "^3.4.0",
+    "autoprefixer": "^10.4.0",
     "postcss": "^8.4.0",
-    "autoprefixer": "^10.4.0"
+    "tailwindcss": "^3.4.0",
+    "typescript": "^5.0.0"
   }
 }

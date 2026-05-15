@@ -15,7 +15,7 @@ const videoQueue = new Queue('video-pipeline', { connection: redis });
 
 export async function POST(req: NextRequest) {
   try {
-    const { topic, userId } = await req.json();
+    const { topic, userId, durationMinutes, language } = await req.json();
 
     if (!topic?.trim()) {
       return NextResponse.json({ error: 'topic is required' }, { status: 400 });
@@ -41,9 +41,11 @@ export async function POST(req: NextRequest) {
     }
 
     // Create the job record
+    const resolvedLanguage = typeof language === 'string' && language ? language : 'en';
+
     const { data: job, error } = await supabase
       .from('video_jobs')
-      .insert({ user_id: resolvedUserId, topic: topic.trim(), status: 'pending' })
+      .insert({ user_id: resolvedUserId, topic: topic.trim(), status: 'pending', language: resolvedLanguage })
       .select()
       .single();
 
@@ -57,6 +59,8 @@ export async function POST(req: NextRequest) {
       user_id: resolvedUserId,
       topic: topic.trim(),
       status: 'pending',
+      duration_minutes: typeof durationMinutes === 'number' ? durationMinutes : 1,
+      language: resolvedLanguage,
     }, {
       attempts: 3,
       backoff: { type: 'exponential', delay: 5000 },
