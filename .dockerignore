@@ -1,0 +1,44 @@
+# Keep Docker build context small — only what the Dockerfiles need
+
+# Never include secrets
+.env
+.env.*
+!.env.docker.example
+
+# Node
+node_modules
+**/node_modules
+**/.next
+**/dist
+**/.turbo
+
+# Python virtualenvs and caches
+**/venv
+**/__pycache__
+**/*.pyc
+**/*.pyo
+**/.cache
+apps/whisper-service/.cache
+
+# Git
+.git
+.gitignore
+
+# Dev artifacts
+coverage
+*.log
+dump.rdb
+
+# Docs / markdown (not needed in images)
+*.md
+docs/
+supabase/
+
+# Desktop app (not part of the Docker stack)
+apps/desktop
+
+# Web app (runs locally, not in Docker)
+apps/web
+
+# Other Python services not in this compose
+apps/thumbnail-service

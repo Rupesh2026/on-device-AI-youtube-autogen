@@ -12,11 +12,11 @@ import {
 const NAV_ITEMS = [
   { href: '/dashboard', icon: LayoutDashboard, label: 'Dashboard' },
   { href: '/roadmap',   icon: CalendarDays,    label: 'Roadmap'   },
-  { href: '#',          icon: FileText,         label: 'Scripts'   },
+  { href: '/scripts',   icon: FileText,         label: 'Scripts'   },
   { href: '/voice-clone', icon: Mic,             label: 'Voice'     },
   { href: '/videos',    icon: Film,             label: 'Videos'    },
-  { href: '#',          icon: Upload,           label: 'Publish'   },
-  { href: '#',          icon: BarChart2,        label: 'Analytics' },
+  { href: '/publish',   icon: Upload,           label: 'Publish'   },
+  { href: '/analytics', icon: BarChart2,        label: 'Analytics' },
 ];
 
 export default function Sidebar() {

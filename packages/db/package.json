@@ -5,7 +5,8 @@
   "types": "src/index.ts",
   "dependencies": {
     "@reelforge/shared": "workspace:*",
-    "@supabase/supabase-js": "^2.45.0"
+    "@supabase/supabase-js": "^2.45.0",
+    "ws": "^8.18.0"
   },
   "devDependencies": {
     "vitest": "^1.4.0"

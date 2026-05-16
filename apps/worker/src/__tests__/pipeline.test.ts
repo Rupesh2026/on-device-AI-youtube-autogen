@@ -24,16 +24,19 @@ describe('VisualBriefSchema', () => {
     expect(() => VisualBriefSchema.parse(validBrief)).not.toThrow();
   });
 
-  it('rejects an invalid subject', () => {
-    expect(() => VisualBriefSchema.parse({ ...validBrief, subject: 'animal' })).toThrow(z.ZodError);
+  it('coerces an unknown subject to "abstract" via .catch()', () => {
+    const result = VisualBriefSchema.parse({ ...validBrief, subject: 'animal' });
+    expect(result.subject).toBe('abstract');
   });
 
-  it('rejects an invalid mood', () => {
-    expect(() => VisualBriefSchema.parse({ ...validBrief, mood: 'sad' })).toThrow(z.ZodError);
+  it('coerces an unknown mood to "calm" via .catch()', () => {
+    const result = VisualBriefSchema.parse({ ...validBrief, mood: 'sad' });
+    expect(result.mood).toBe('calm');
   });
 
-  it('rejects an invalid composition', () => {
-    expect(() => VisualBriefSchema.parse({ ...validBrief, composition: 'fisheye' })).toThrow(z.ZodError);
+  it('coerces an unknown composition to "any" via .catch()', () => {
+    const result = VisualBriefSchema.parse({ ...validBrief, composition: 'fisheye' });
+    expect(result.composition).toBe('any');
   });
 
   it('requires primary_query to be a string', () => {
@@ -477,24 +480,36 @@ describe('fetchBroll', () => {
   });
 
   it('skips a failing scene but keeps clips from other scenes that succeeded', async () => {
-    // Scene 1 fails all queries; scene 2 succeeds
-    vi.mocked(axios.get)
-      .mockResolvedValue({ data: { videos: [], total_results: 0 } })   // all scene-1 queries fail
-      .mockResolvedValueOnce({ data: { videos: [], total_results: 0 } }) // repeated for each query in chain...
-      .mockResolvedValueOnce({ data: { videos: [], total_results: 0 } })
-      .mockResolvedValueOnce({ data: { videos: [], total_results: 0 } })
-      .mockResolvedValueOnce({ data: { videos: [], total_results: 0 } })
-      .mockResolvedValueOnce({ data: { videos: [], total_results: 0 } })
-      .mockResolvedValueOnce({ data: { videos: [], total_results: 0 } })
-      .mockResolvedValueOnce({ data: { videos: [], total_results: 0 } })
-      // scene 2 primary query succeeds
-      .mockResolvedValueOnce({ data: { videos: [makePexelsVideo(5)], total_results: 1 } })
-      .mockResolvedValueOnce({ data: {} }); // download
+    // Use a unique primary query for scene 2 so the mock can distinguish it from scene 1.
+    // Scene 1 uses the default query; all Pexels calls for it return empty.
+    // Scene 2 uses 'unique-good-scene-query' which immediately returns a video.
+    const goodVisual: VisualBrief = {
+      primary_query:    'unique-good-scene-query',
+      subject:          'person',
+      fallback_queries: [],
+      negative_terms:   [],
+      mood:             'calm',
+      composition:      'any',
+      duration_seconds: 8,
+    };
 
-    const scenes = [makeScene({ text: 'bad scene.' }), makeScene({ text: 'good scene.' })];
+    vi.mocked(axios.get).mockImplementation(async (url: any, opts: any) => {
+      // Download calls go to the video CDN, not the search API
+      if (!(url as string).includes('/videos/search')) return { data: {} };
+      const query: string = (opts as any)?.params?.query ?? '';
+      if (query === 'unique-good-scene-query') {
+        return { data: { videos: [makePexelsVideo(5)], total_results: 1 } };
+      }
+      return { data: { videos: [], total_results: 0 } };
+    });
+
+    const scenes = [
+      makeScene({ text: 'bad scene.' }),
+      makeScene({ text: 'good scene.', query: 'unique-good-scene-query', visual: goodVisual }),
+    ];
     const clips = await fetchBroll('job3', scenes, '/tmp/broll', 'finance');
 
-    // Scene 1 skipped, scene 2 downloaded — no throw, 1 clip returned
+    // Scene 1 skipped (all queries exhausted), scene 2 downloaded — 1 clip
     expect(clips).toHaveLength(1);
   });
 

@@ -1,0 +1,126 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# ReelForge local AI stack
+#
+# Prerequisites (run on your machine, NOT in Docker):
+#   1. Install Ollama → https://ollama.ai  then: ollama pull gemma4:e2b
+#   2. Copy .env.docker.example → .env.docker and fill in your keys
+#
+# Start core stack (Redis + TTS + Whisper + Worker):
+#   docker compose up -d
+#
+# Also start Chatterbox for voice-cloning (large image, ~4 GB):
+#   docker compose --profile voice-clone up -d
+#
+# Stop everything:
+#   docker compose down
+# ─────────────────────────────────────────────────────────────────────────────
+
+services:
+
+  # ── Redis ──────────────────────────────────────────────────────────────────
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # ── TTS (edge-tts, Microsoft neural voices) ────────────────────────────────
+  tts:
+    build:
+      context: .
+      dockerfile: docker/tts/Dockerfile
+    ports:
+      - "8000:8000"
+    volumes:
+      - reelforge-temp:/tmp/reelforge
+    environment:
+      TEMP_DIR: /tmp/reelforge/tts
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://localhost:8000/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ── Whisper (caption / SRT generation) ────────────────────────────────────
+  whisper:
+    build:
+      context: .
+      dockerfile: docker/whisper/Dockerfile
+    ports:
+      - "8001:8001"
+    volumes:
+      - reelforge-temp:/tmp/reelforge
+      - whisper-cache:/tmp/whisper-cache
+    environment:
+      WHISPER_MODEL: base
+      WHISPER_CACHE_DIR: /tmp/whisper-cache
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://localhost:8001/health"]
+      interval: 15s
+      timeout: 10s
+      retries: 5
+      start_period: 45s   # model download on first boot takes a moment
+
+  # ── Chatterbox (voice cloning) — optional, start with --profile voice-clone
+  chatterbox:
+    build:
+      context: .
+      dockerfile: docker/chatterbox/Dockerfile
+    ports:
+      - "8002:8002"
+    volumes:
+      - reelforge-temp:/tmp/reelforge
+    environment:
+      TEMP_DIR: /tmp/reelforge
+    restart: unless-stopped
+    profiles:
+      - voice-clone
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://localhost:8002/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 10
+      start_period: 120s  # PyTorch model load is slow on CPU
+
+  # ── BullMQ Worker ─────────────────────────────────────────────────────────
+  worker:
+    build:
+      context: .
+      dockerfile: docker/worker/Dockerfile
+    volumes:
+      - reelforge-temp:/tmp/reelforge
+      - reelforge-videos:/var/reelforge/videos
+    env_file:
+      - .env.docker
+    environment:
+      # Internal Docker network addresses — override any values from .env.docker
+      REDIS_URL: redis://redis:6379
+      TTS_SERVICE_URL: http://tts:8000
+      WHISPER_SERVICE_URL: http://whisper:8001
+      CHATTERBOX_SERVICE_URL: http://chatterbox:8002
+      # Reach Ollama running on the host machine
+      OLLAMA_HOST: http://host.docker.internal:11434
+      TEMP_DIR: /tmp/reelforge
+      VIDEO_OUTPUT_DIR: /var/reelforge/videos
+    # host.docker.internal works automatically on Docker Desktop (Windows/Mac).
+    # The extra_hosts entry makes it work on Linux too.
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      redis:
+        condition: service_healthy
+      tts:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  reelforge-temp:      # shared scratch space for audio, B-roll, temp files
+  reelforge-videos:    # finished MP4 output
+  whisper-cache:       # Whisper model weights (survive container restarts)

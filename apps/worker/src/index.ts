@@ -31,8 +31,7 @@ async function waitForChatterbox(timeoutMs = 5 * 60 * 1000): Promise<boolean> {
       if (res.data?.model_loaded) return true;
       console.log('[Chatterbox] Model still loading, waiting…');
     } catch {
-      console.warn('[Chatterbox] Service not reachable');
-      return false;
+      console.warn('[Chatterbox] Service not reachable, retrying…');
     }
     await new Promise((r) => setTimeout(r, 5000));
   }
@@ -74,6 +73,55 @@ async function scheduleDailyCron() {
   });
 }
 scheduleDailyCron();
+
+// ── Supabase → BullMQ bridge ───────────────────────────────────────────────
+// Web (Vercel) writes a `pending` row; worker picks it up here so no direct
+// Redis access is needed from the web side.
+
+async function enqueueFromSupabase(row: { id: string; user_id: string; topic: string; language?: string }) {
+  await videoQueue.add('generate-video', {
+    id: row.id,
+    user_id: row.user_id,
+    topic: row.topic,
+    status: 'pending',
+    duration_minutes: 1,
+    language: row.language ?? 'en',
+  }, {
+    jobId: `sb-${row.id}`, // deduplicate: drain + realtime may both fire
+    attempts: 3,
+    backoff: { type: 'exponential', delay: 5000 },
+  });
+}
+
+async function drainPendingJobs() {
+  const { data, error } = await supabase
+    .from('video_jobs')
+    .select('id, user_id, topic, language')
+    .eq('status', 'pending');
+
+  if (error) { console.error('[Startup] Failed to drain pending jobs:', error.message); return; }
+
+  for (const row of data ?? []) await enqueueFromSupabase(row);
+  if (data?.length) console.log(`[Startup] Drained ${data.length} pending job(s)`);
+}
+
+drainPendingJobs();
+
+supabase
+  .channel('video-jobs-pending')
+  .on('postgres_changes', {
+    event: 'INSERT',
+    schema: 'public',
+    table: 'video_jobs',
+    filter: 'status=eq.pending',
+  }, async (payload) => {
+    const row = payload.new as { id: string; user_id: string; topic: string; language?: string };
+    console.log(`[Realtime] New job ${row.id} — "${row.topic}"`);
+    await enqueueFromSupabase(row);
+  })
+  .subscribe((status) => console.log(`[Realtime] ${status}`));
+
+// ──────────────────────────────────────────────────────────────────────────
 
 const worker = new Worker(
   'video-pipeline',
@@ -128,6 +176,52 @@ const worker = new Worker(
     if (job.name === 'generate-roadmap') {
       const { userId, topic, roadmapId } = job.data;
       await generateRoadmap(userId, topic, roadmapId);
+      return;
+    }
+
+    // ──────────────────────────────────────────
+    // MANUAL YOUTUBE UPLOAD
+    // ──────────────────────────────────────────
+    if (job.name === 'upload-video') {
+      const { jobId, userId } = job.data;
+      console.log(`[upload-video] Uploading job ${jobId} for user ${userId}`);
+      await setStatus(jobId, 'uploading');
+
+      const { data: videoJob, error: jobErr } = await supabase
+        .from('video_jobs')
+        .select('*')
+        .eq('id', jobId)
+        .single();
+
+      if (jobErr || !videoJob) throw new Error(`Job ${jobId} not found`);
+
+      const videoJobDir = path.join(VIDEO_DIR, jobId);
+      const shortsPath  = path.join(videoJobDir, 'shorts.mp4');
+      const youtubePath = path.join(videoJobDir, 'youtube.mp4');
+
+      const title       = videoJob.script_json?.seo_title       ?? videoJob.topic;
+      const description = videoJob.script_json?.seo_description ?? '';
+      const tags        = videoJob.script_json?.seo_tags        ?? [];
+
+      const shorts = await uploadToYouTube(userId, shortsPath,  title, description, tags, true);
+      const yt     = await uploadToYouTube(userId, youtubePath, title, description, tags, false);
+
+      await supabase
+        .from('video_jobs')
+        .update({ youtube_url: yt.url, updated_at: new Date().toISOString() })
+        .eq('id', jobId);
+
+      await supabase.from('published_videos').upsert({
+        video_job_id: jobId,
+        user_id: userId,
+        url:         shorts.url,
+        shorts_url:  shorts.url,
+        youtube_url: yt.url,
+        platform: 'youtube',
+      }, { onConflict: 'video_job_id' });
+
+      await setStatus(jobId, 'completed', { youtube_url: yt.url });
+      console.log(`[upload-video] Done. Shorts: ${shorts.url} | YouTube: ${yt.url}`);
       return;
     }
 

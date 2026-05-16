@@ -133,14 +133,15 @@ async def synthesize(req: SynthRequest):
         # Load model + synthesize in thread pool so we don't block the event loop
         def _synthesize():
             m = get_model()
-            return m.generate(clean_text, audio_prompt_path=reference_path, exps=0.5)
+            wav = m.generate(clean_text, audio_prompt_path=reference_path, exps=0.5)
+            return wav, m.sr
 
-        wav = await asyncio.get_event_loop().run_in_executor(None, _synthesize)
+        wav, sample_rate = await asyncio.get_event_loop().run_in_executor(None, _synthesize)
 
         # Save as WAV first, convert to MP3 via soundfile + ffmpeg
         wav_tmp = output_path.replace(".mp3", "_tmp.wav")
         import torchaudio
-        torchaudio.save(wav_tmp, wav, model.sr)
+        torchaudio.save(wav_tmp, wav, sample_rate)
 
         # Convert WAV → MP3 using ffmpeg (already in PATH for this project)
         ffmpeg = os.environ.get("FFMPEG_PATH", "ffmpeg")

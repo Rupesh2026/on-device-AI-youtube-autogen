@@ -16,9 +16,9 @@ export async function generateRoadmap(userId: string, topic: string, existingRoa
 
   try {
     const response = await ollama.generate({
-      model: 'gemma',
+      model: process.env.OLLAMA_MODEL || 'gemma4:e2b',
       prompt: prompt,
-      format: 'json'
+      format: 'json',
     });
 
     const roadmap = JSON.parse(response.response);

@@ -9,7 +9,10 @@ bower_components/
 .env.local
 .env.*.local
 !.env.example
+!.env.docker.example
+.env.docker
 apps/web/.env.local
+!apps/web/.env.local.example
 apps/worker/.env
 
 # Next.js build output
