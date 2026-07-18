@@ -28,6 +28,24 @@ const STATUS_ORDER = [
   'captions', 'assembling', 'uploading', 'completed', 'failed',
 ];
 
+// Per-video voice override (Kokoro). Empty value = use the Settings default.
+const VOICE_OPTIONS = [
+  { value: '',           label: 'Default' },
+  { value: 'af_heart',   label: 'Heart · US F' },
+  { value: 'af_bella',   label: 'Bella · US F' },
+  { value: 'am_michael', label: 'Michael · US M' },
+  { value: 'am_fenrir',  label: 'Fenrir · US M' },
+];
+
+// Static (non-animated) caption presets — font/color/box, always rendered
+// small and bottom-anchored with sizing computed per output format in
+// apps/worker/src/lib/ffmpeg.ts (computeCaptionMetrics/CAPTION_STYLES).
+const CAPTION_STYLE_OPTIONS = [
+  { value: 'clean_white', label: 'Clean White' },
+  { value: 'bold_yellow', label: 'Bold Yellow' },
+  { value: 'bold_box',    label: 'Bold Box'    },
+] as const;
+
 function getStepState(
   stepKey: string,
   status: string | null,
@@ -44,10 +62,23 @@ function getStepState(
 
 // ─── Dashboard ───────────────────────────────────────────────────────
 
+type DurationPreset = '15s' | '30s' | '60s' | '10m' | 'custom';
+const PRESET_SECONDS: Record<Exclude<DurationPreset, 'custom'>, number> = { '15s': 15, '30s': 30, '60s': 60, '10m': 600 };
+// Matches the top DURATION_BUCKETS ceiling in apps/worker/src/jobs/script.ts —
+// raising this lets Custom cover in-between long-form durations (e.g. 240s)
+// that don't have their own preset button.
+const CUSTOM_MAX_SECONDS = 600;
+
 export default function Dashboard() {
   const [topic, setTopic]                     = useState('');
-  const [durationMinutes, setDurationMinutes]   = useState(1);
+  const [durationPreset, setDurationPreset]   = useState<DurationPreset>('60s');
+  const [customSeconds, setCustomSeconds]     = useState(45);
+  const [transitionType, setTransitionType]   = useState<'cut' | 'crossfade' | 'slide'>('cut');
+  const [transitionDurationMs, setTransitionDurationMs] = useState(300);
+  const [captionStyle, setCaptionStyle]       = useState<'clean_white' | 'bold_yellow' | 'bold_box'>('clean_white');
+  const [musicEnabled, setMusicEnabled]       = useState(false);
   const [language, setLanguage]               = useState('en');
+  const [voice, setVoice]                     = useState('');
   const [clonedLangs, setClonedLangs]         = useState<string[]>([]);
   const [currentUserId, setCurrentUserId]     = useState<string | null>(null);
   const [jobId, setJobId]                     = useState<string | null>(null);
@@ -58,6 +89,14 @@ export default function Dashboard() {
   const [todayStr, setTodayStr] = useState('');
   const [greeting, setGreeting] = useState('');
   const [showSetupBanner, setShowSetupBanner] = useState(false);
+
+  // Single source of truth for the target duration — a plain derived const,
+  // never its own useState, so the button UI and the POST body can never
+  // drift out of sync with each other.
+  const durationSeconds = durationPreset === 'custom'
+    ? Math.min(CUSTOM_MAX_SECONDS, Math.max(5, customSeconds || 0))
+    : PRESET_SECONDS[durationPreset];
+  const isLongForm = durationSeconds > 180;
 
   useEffect(() => {
     const h = new Date().getHours();
@@ -120,7 +159,10 @@ export default function Dashboard() {
       const res = await fetch('/api/jobs/create', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ topic, durationMinutes, language, userId: currentUserId }),
+        body: JSON.stringify({
+          topic, language, voice: voice || undefined, userId: currentUserId,
+          durationSeconds, transitionType, transitionDurationMs, captionStyle, musicEnabled,
+        }),
       });
       const data = await res.json();
       if (res.ok && data.job) {
@@ -141,8 +183,14 @@ export default function Dashboard() {
     setJobStatus(null);
     setJobError(null);
     setTopic('');
-    setDurationMinutes(1);
+    setDurationPreset('60s');
+    setCustomSeconds(45);
+    setTransitionType('cut');
+    setTransitionDurationMs(300);
+    setCaptionStyle('clean_white');
+    setMusicEnabled(false);
     setLanguage('en');
+    setVoice('');
   }
 
   return (
@@ -249,21 +297,115 @@ export default function Dashboard() {
               {/* Duration picker */}
               <div className="mb-4">
                 <p className="text-[10px] font-medium text-[#444] uppercase tracking-widest mb-2">Video length</p>
-                <div className="flex gap-2">
-                  {[1, 2, 3, 6, 10].map((m) => (
+                <div className="flex gap-2 items-center flex-wrap">
+                  {(['15s', '30s', '60s', '10m', 'custom'] as const).map((p) => (
                     <button
-                      key={m}
-                      onClick={() => setDurationMinutes(m)}
+                      key={p}
+                      onClick={() => setDurationPreset(p)}
                       className={`px-3.5 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
-                        durationMinutes === m
+                        durationPreset === p
                           ? 'bg-[#F59E0B]/15 border-[#F59E0B]/50 text-[#F59E0B]'
                           : 'bg-[#1A1A1A] border-[#2A2A2A] text-[#666] hover:border-[#3A3A3A] hover:text-[#999]'
                       }`}
                     >
-                      {m} min
+                      {p === 'custom' ? 'Custom' : p}
+                    </button>
+                  ))}
+                  {durationPreset === 'custom' && (
+                    <div className="flex items-center gap-1.5">
+                      <input
+                        type="number"
+                        min={5}
+                        max={CUSTOM_MAX_SECONDS}
+                        value={customSeconds}
+                        onChange={(e) => setCustomSeconds(Number(e.target.value))}
+                        className="w-20 bg-[#1A1A1A] border border-[#2A2A2A] rounded-lg px-2 py-1.5 text-xs text-[#F0EDE8] outline-none focus:border-[#F59E0B]/50"
+                      />
+                      <span className="text-xs text-[#666]">seconds</span>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Transition picker */}
+              <div className="mb-5">
+                <p className="text-[10px] font-medium text-[#444] uppercase tracking-widest mb-2">Transition</p>
+                <div className="flex gap-2 items-center flex-wrap">
+                  {(['cut', 'crossfade', 'slide'] as const).map((t) => (
+                    <button
+                      key={t}
+                      onClick={() => setTransitionType(t)}
+                      className={`px-3.5 py-1.5 rounded-lg text-xs font-medium border capitalize transition-colors ${
+                        transitionType === t
+                          ? 'bg-[#F59E0B]/15 border-[#F59E0B]/50 text-[#F59E0B]'
+                          : 'bg-[#1A1A1A] border-[#2A2A2A] text-[#666] hover:border-[#3A3A3A] hover:text-[#999]'
+                      }`}
+                    >
+                      {t}
+                    </button>
+                  ))}
+                  {transitionType !== 'cut' && (
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="range"
+                        min={100}
+                        max={800}
+                        step={50}
+                        value={transitionDurationMs}
+                        onChange={(e) => setTransitionDurationMs(Number(e.target.value))}
+                        className="w-28 accent-[#F59E0B]"
+                      />
+                      <span className="text-xs text-[#666] font-mono">{transitionDurationMs}ms</span>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Caption style picker */}
+              <div className="mb-5">
+                <p className="text-[10px] font-medium text-[#444] uppercase tracking-widest mb-2">Caption style</p>
+                <div className="flex gap-2 flex-wrap">
+                  {CAPTION_STYLE_OPTIONS.map((o) => (
+                    <button
+                      key={o.value}
+                      onClick={() => setCaptionStyle(o.value)}
+                      className={`px-3.5 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
+                        captionStyle === o.value
+                          ? 'bg-[#F59E0B]/15 border-[#F59E0B]/50 text-[#F59E0B]'
+                          : 'bg-[#1A1A1A] border-[#2A2A2A] text-[#666] hover:border-[#3A3A3A] hover:text-[#999]'
+                      }`}
+                    >
+                      {o.label}
                     </button>
                   ))}
                 </div>
+              </div>
+
+              {/* Background music toggle */}
+              <div className="mb-5">
+                <p className="text-[10px] font-medium text-[#444] uppercase tracking-widest mb-2">Background music</p>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={musicEnabled}
+                  onClick={() => setMusicEnabled((v) => !v)}
+                  className="flex items-center gap-2.5"
+                >
+                  <span
+                    className={`relative inline-flex h-5 w-9 flex-shrink-0 items-center rounded-full transition-colors ${
+                      musicEnabled ? 'bg-[#F59E0B]' : 'bg-[#2A2A2A]'
+                    }`}
+                  >
+                    <span
+                      className={`inline-block h-3.5 w-3.5 transform rounded-full bg-[#0B0B0B] transition-transform ${
+                        musicEnabled ? 'translate-x-[18px]' : 'translate-x-1'
+                      }`}
+                    />
+                  </span>
+                  <span className={`text-xs font-medium ${musicEnabled ? 'text-[#F59E0B]' : 'text-[#666]'}`}>
+                    {musicEnabled ? 'On — a low-volume mood track plays under the narration' : 'Off'}
+                  </span>
+                </button>
               </div>
 
               {/* Language picker */}
@@ -299,6 +441,40 @@ export default function Dashboard() {
                 )}
               </div>
 
+              {/* Voice picker (per-video override; Default = your Settings voice) */}
+              <div className="mb-5">
+                <p className="text-[10px] font-medium text-[#444] uppercase tracking-widest mb-2">Voice</p>
+                <div className="flex gap-2 flex-wrap">
+                  {VOICE_OPTIONS.map((v) => (
+                    <button
+                      key={v.value || 'default'}
+                      onClick={() => setVoice(v.value)}
+                      className={`px-3.5 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
+                        voice === v.value
+                          ? 'bg-[#F59E0B]/15 border-[#F59E0B]/50 text-[#F59E0B]'
+                          : 'bg-[#1A1A1A] border-[#2A2A2A] text-[#666] hover:border-[#3A3A3A] hover:text-[#999]'
+                      }`}
+                    >
+                      {v.label}
+                    </button>
+                  ))}
+                </div>
+                {clonedLangs.includes(language) && (
+                  <p className="text-[10px] text-[#444] mt-2">
+                    A voice clone exists for {language.toUpperCase()} — it takes priority over these presets.
+                  </p>
+                )}
+              </div>
+
+              {isLongForm && (
+                <div className="mb-3 flex items-start gap-2 bg-[#1C1810] border border-[#F59E0B]/20 rounded-lg px-3.5 py-2.5">
+                  <Sparkles size={13} className="text-[#F59E0B] mt-0.5 flex-shrink-0" />
+                  <p className="text-xs text-[#B8AA88]">
+                    Long-form videos take significantly longer to generate — the full pipeline (script, voice, B-roll, captions, and rendering) all scale with length. Feel free to leave this page; your video keeps generating in the background and will show up here when it's done.
+                  </p>
+                </div>
+              )}
+
               <div className="flex gap-3">
                 <input
                   className="flex-1 bg-[#1A1A1A] border border-[#2A2A2A] rounded-xl px-4 py-3 text-sm text-[#F0EDE8] placeholder-[#444] outline-none focus:border-[#F59E0B]/50 focus:ring-1 focus:ring-[#F59E0B]/20 transition-all"
@@ -312,12 +488,12 @@ export default function Dashboard() {
                   disabled={!topic.trim() || loading}
                   className="flex items-center gap-2 bg-[#F59E0B] text-[#0B0B0B] px-6 py-3 rounded-xl text-sm font-semibold hover:bg-[#FBBF24] disabled:opacity-40 disabled:cursor-not-allowed transition-colors flex-shrink-0"
                 >
-                  Generate {durationMinutes}min <ArrowRight size={15} />
+                  Generate {durationSeconds}s <ArrowRight size={15} />
                 </button>
               </div>
 
               <div className="mt-4 flex items-center gap-5">
-                {['Gemma 4 · Ollama', 'edge-tts v3', 'Whisper base', 'FFmpeg 8.x'].map((s) => (
+                {['Gemma 4 · Ollama', 'Kokoro TTS', 'Whisper base', 'FFmpeg 8.x'].map((s) => (
                   <span key={s} className="text-[10px] text-[#444] font-mono tracking-wide">{s}</span>
                 ))}
               </div>

@@ -60,18 +60,42 @@ export interface UploadResult {
   url: string;
 }
 
+const LANGUAGE_MAP: Record<string, string> = { en: 'en', es: 'es', fr: 'fr', de: 'de', it: 'it', pt: 'pt', hi: 'hi' };
+
+// Ordered keyword→category heuristic. First match wins; falls back to '22'
+// (People & Blogs), the same default this pipeline hardcoded before. This is
+// a best-effort classification aid, not a correctness guarantee — category
+// IDs are the standard/stable US-region YouTube videoCategories ids.
+const CATEGORY_KEYWORDS: Array<{ id: string; keywords: RegExp }> = [
+  { id: '27', keywords: /\b(learn|education|how to|tutorial|explain|study|lesson)\b/i },  // Education
+  { id: '26', keywords: /\b(diy|life ?hack|style|beauty|makeup|fashion|routine)\b/i },     // Howto & Style
+  { id: '28', keywords: /\b(tech|technology|ai|gadget|software|science)\b/i },             // Science & Technology
+  { id: '20', keywords: /\b(game|gaming|gamer|playthrough)\b/i },                          // Gaming
+  { id: '17', keywords: /\b(sport|fitness|workout|training|athlete)\b/i },                 // Sports
+  { id: '25', keywords: /\b(news|politics|current events|breaking)\b/i },                  // News & Politics
+  { id: '24', keywords: /\b(story|storytime|drama|movie|celebrity)\b/i },                  // Entertainment
+];
+
+function inferCategoryId(title: string, description: string, tags: string[]): string {
+  const haystack = `${title} ${description} ${tags.join(' ')}`.toLowerCase();
+  for (const { id, keywords } of CATEGORY_KEYWORDS) if (keywords.test(haystack)) return id;
+  return '22';
+}
+
 export async function uploadToYouTube(
   userId: string,
   filePath: string,
   title: string,
   description: string,
   tags: string[],
-  isShort = false
+  isShort = false,
+  language = 'en',
 ): Promise<UploadResult> {
   const auth = await getOAuth2Client(userId);
   const youtube = google.youtube({ version: 'v3', auth });
 
   const videoTitle = isShort ? `${title} #Shorts` : title;
+  const lang = LANGUAGE_MAP[language] ?? 'en';
 
   const res = await youtube.videos.insert({
     part: ['snippet', 'status'],
@@ -80,11 +104,21 @@ export async function uploadToYouTube(
         title: videoTitle,
         description: `${description}\n\n${isShort ? '#Shorts ' : ''}${tags.map(t => `#${t}`).join(' ')}`,
         tags: [...tags, isShort ? 'shorts' : 'youtube'],
-        categoryId: '22',
+        categoryId: inferCategoryId(title, description, tags),
+        defaultLanguage: lang,
+        defaultAudioLanguage: lang,
       },
       status: {
         privacyStatus: 'public',
         selfDeclaredMadeForKids: false,
+        embeddable: true,
+        publicStatsViewable: true,
+        license: 'youtube',
+        // Real, documented Data API v3 field (added Oct 2024) for disclosing
+        // AI-generated/altered content. Every video from this pipeline is
+        // AI-scripted, AI-voiced, and AI-assembled, so this is always true —
+        // it's a disclosure label, not a monetization/review-outcome signal.
+        containsSyntheticMedia: true,
       },
     },
     media: {

@@ -1,0 +1,8 @@
+# Kokoro TTS service (port 8003) — REQUIRES Python 3.10–3.12 (kokoro >=0.8 caps <3.13).
+# Create venv with: py -3.12 -m venv venv
+kokoro>=0.9.2
+soundfile
+fastapi==0.111.0
+uvicorn[standard]==0.29.0
+pydantic==2.7.0
+# torch (CPU) is pulled transitively by kokoro; espeak-ng is bundled via espeakng-loader.

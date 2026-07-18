@@ -19,16 +19,14 @@ interface UserSettings {
 
 // ─── Constants ───────────────────────────────────────────────────────
 
+// Kokoro-82M voices (local, natural). ids consumed by the worker TTS stage.
 const TTS_VOICES = [
-  { value: 'en-US-AriaNeural',     label: 'Aria (US Female)'       },
-  { value: 'en-US-GuyNeural',      label: 'Guy (US Male)'          },
-  { value: 'en-US-JennyNeural',    label: 'Jenny (US Female)'      },
-  { value: 'en-US-DavisNeural',    label: 'Davis (US Male)'        },
-  { value: 'en-GB-SoniaNeural',    label: 'Sonia (UK Female)'      },
-  { value: 'en-GB-RyanNeural',     label: 'Ryan (UK Male)'         },
-  { value: 'en-AU-NatashaNeural',  label: 'Natasha (AU Female)'    },
-  { value: 'en-AU-WilliamNeural',  label: 'William (AU Male)'      },
+  { value: 'af_heart',   label: 'Heart — US Female (most natural)' },
+  { value: 'af_bella',   label: 'Bella — US Female'                },
+  { value: 'am_michael', label: 'Michael — US Male'               },
+  { value: 'am_fenrir',  label: 'Fenrir — US Male'                },
 ];
+const VOICE_IDS = new Set(TTS_VOICES.map((v) => v.value));
 
 const VIDEO_FORMATS = [
   { value: 'shorts',  label: 'Shorts / Reels / TikTok', sub: '1080×1920  ·  9:16' },
@@ -39,7 +37,7 @@ const VIDEO_FORMATS = [
 const DEFAULTS: UserSettings = {
   pexels_key: '',
   elevenlabs_key: '',
-  tts_voice: 'en-US-AriaNeural',
+  tts_voice: 'af_heart',
   video_format: 'shorts',
 };
 
@@ -156,7 +154,7 @@ export default function SettingsPage() {
       setSettings({
         pexels_key:      data.pexels_key      ?? '',
         elevenlabs_key:  data.elevenlabs_key  ?? '',
-        tts_voice:       data.tts_voice       ?? DEFAULTS.tts_voice,
+        tts_voice:       VOICE_IDS.has(data.tts_voice) ? data.tts_voice : DEFAULTS.tts_voice,
         video_format:    data.video_format    ?? DEFAULTS.video_format,
       });
     }

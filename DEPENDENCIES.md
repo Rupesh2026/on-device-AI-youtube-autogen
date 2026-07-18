@@ -133,8 +133,8 @@ ollama list   # should show gemma4:e2b
 ## 7. Clone & Install Node Packages
 
 ```bash
-git clone https://github.com/Rupesh2026/MilVideo.git
-cd MilVideo
+git clone https://github.com/Rupesh2026/on-device-AI-youtube-autogen.git
+cd on-device-AI-youtube-autogen
 pnpm install
 ```
 
@@ -178,6 +178,36 @@ Packages installed:
 
 > **First run only:** Whisper downloads the `base` model (~140MB) automatically on startup.
 > It saves to `apps/whisper-service/.cache/`.
+
+### Kokoro Service (primary local TTS) — port 8003
+
+> **This is the primary narration engine** — edge-tts is fallback-only. Skipping this step means every video falls back to online edge-tts (works, but defeats the "runs fully offline" goal) or fails over further to Chatterbox errors if a voice clone is set. Requires **Python 3.12 specifically** — `kokoro` caps at `<3.13`, and this is easy to miss if your system default is newer.
+
+```powershell
+cd apps/kokoro-service
+py -3.12 -m venv venv          # must be 3.12, not your system default
+venv\Scripts\activate           # Windows
+# source venv/bin/activate      # macOS / Linux
+pip install -r requirements.txt
+```
+
+Packages installed:
+| Package | Purpose |
+|---------|---------|
+| kokoro | Kokoro-82M (Apache-2.0) TTS model |
+| fastapi, uvicorn[standard] | HTTP server |
+| soundfile | WAV read/write |
+| torch | Model runtime (CPU-only is fine) |
+
+> **First run:** downloads model weights via Hugging Face Hub to `HF_HOME` — the service pins this to `C:/reelforge/hf-cache` (Windows) / `/var/reelforge/hf-cache` before importing the model, because the default `~/.cache/huggingface` can fail to create on some Windows setups. No manual config needed, just be aware of where the ~300MB of weights land.
+
+Verify:
+```bash
+curl http://localhost:8003/health
+# → {"status":"healthy","model_loaded":true,"model_loading":false,"model_error":null}
+```
+
+4 voices available: `af_heart` (US Female, default), `af_bella` (US Female), `am_michael` (US Male), `am_fenrir` (US Male).
 
 ### Chatterbox Service (voice cloning) — port 8002
 
@@ -259,54 +289,89 @@ You need accounts and API keys for these services:
 1. Sign up at https://www.pexels.com/api/
 2. Copy your API key from the dashboard
 
-### YouTube (video upload)
+### Background music (optional — no account needed)
+Unlike B-roll, there's no free self-serve API for music (checked: Pixabay's API only covers images/video; Jamendo and Freesound are non-commercial-free-tier-only; Free Music Archive's API is shut down) — so tracks are sourced by hand into a local pack instead of fetched live.
+1. Pack lives at `apps/worker/assets/music/<mood>/` — one folder per `VisualBriefSchema.mood` value (`tense, upbeat, calm, dramatic, inspiring, mysterious, urgent`) plus a `general/` fallback.
+2. Drop `.mp3`/`.wav`/`.m4a`/`.ogg` files into the mood folder(s) of your choice — no code change needed, `selectMusicTrack()` (`apps/worker/src/lib/music.ts`) picks up whatever's there at render time.
+3. The repo ships with **placeholder synthesized tones** (not real music) in each folder so the feature works out of the box — swap in real royalty-free tracks (e.g. individually downloaded from Pixabay Music, licensed for commercial video use) whenever convenient.
+4. Feature is off by default per-job (dashboard toggle) even with tracks present — it's opt-in.
+
+### YouTube (video upload) — optional, and currently incomplete (see §10)
 1. Go to https://console.cloud.google.com
 2. Create a project → Enable **YouTube Data API v3**
-3. Create **OAuth 2.0 credentials** (Desktop app type)
+3. Create **OAuth 2.0 credentials**, client type **Web application** (not "Desktop app" — a custom `redirect_uri` like the one below requires the Web application type)
 4. Copy: `Client ID`, `Client Secret`
 5. Add authorized redirect URI: `http://localhost:3033/api/auth/youtube/callback`
+6. Skip this whole section if you just want to test the pipeline locally — videos still generate and are viewable/downloadable without a connected YouTube account; upload is simply skipped gracefully.
 
 ---
 
 ## 10. Environment Variables
 
-Copy the example file and fill in your credentials:
+There are two separate env files — the worker (AI pipeline) and the web app each read their own:
 
 ```bash
-# Worker (AI pipeline)
+# Worker (AI pipeline) — uses the root-level template
 cp .env.example apps/worker/.env
 
-# Web app
-cp .env.example apps/web/.env.local
+# Web app — uses its own, smaller template (do NOT use the root .env.example here)
+cp apps/web/.env.local.example apps/web/.env.local
 ```
 
-Edit each file with your actual values:
+> **Security note:** `.env.example` at the repo root is committed to git and is meant to hold placeholder values only — before you fill in your own credentials, double-check it doesn't already contain real ones (it has in the past; if you find live-looking Supabase/Google/Pexels keys already in there, do not use them — rotate them and replace with your own).
+
+**`apps/worker/.env`** — fill in your own values:
 
 ```env
-# Supabase
-NEXT_PUBLIC_SUPABASE_URL=https://your-project.supabase.co
+# Supabase — same project as the web app (Project Settings → API)
+NEXT_PUBLIC_SUPABASE_URL=https://your-project-ref.supabase.co
 NEXT_PUBLIC_SUPABASE_ANON_KEY=your-anon-key
 SUPABASE_SERVICE_ROLE_KEY=your-service-role-key
 
 # Redis
 REDIS_URL=redis://localhost:6379
 
-# YouTube OAuth
+# Ollama
+OLLAMA_MODEL=gemma4:e2b
+# OLLAMA_HOST=http://localhost:11434          # optional — this is the default
+
+# Pexels (B-roll)
+PEXELS_API_KEY=your-pexels-key
+
+# YouTube OAuth (optional — only needed for auto-publish; see §9 and the caveat below)
 YOUTUBE_CLIENT_ID=your-client-id
 YOUTUBE_CLIENT_SECRET=your-client-secret
 YOUTUBE_REDIRECT_URI=http://localhost:3033/api/auth/youtube/callback
 
-# Pexels
-PEXELS_API_KEY=your-pexels-key
-
-# Ollama model
-OLLAMA_MODEL=gemma4:e2b
-
-# Internal service URLs (leave as-is for local dev)
-TTS_SERVICE_URL=http://localhost:8000
+# Local AI service URLs — leave as-is unless you've moved a service to another host/port
+KOKORO_SERVICE_URL=http://localhost:8003      # primary TTS
+TTS_SERVICE_URL=http://localhost:8000         # edge-tts, fallback only
 WHISPER_SERVICE_URL=http://localhost:8001
-CHATTERBOX_SERVICE_URL=http://localhost:8002
+CHATTERBOX_SERVICE_URL=http://localhost:8002  # voice cloning
+
+# Optional overrides — sane defaults apply if unset
+# FFMPEG_PATH=C:/ffmpeg/bin/ffmpeg.exe        # defaults to 'ffmpeg' on PATH
+# FFPROBE_PATH=C:/ffmpeg/bin/ffprobe.exe      # defaults to deriving from FFMPEG_PATH, else 'ffprobe' on PATH
+# TEMP_DIR=C:/temp/reelforge                  # scratch space, cleaned up after each job
+VIDEO_OUTPUT_DIR=C:/reelforge/videos          # persisted output — must match apps/web/.env.local's copy below
 ```
+
+**`apps/web/.env.local`** — fill in your own values:
+
+```env
+NEXT_PUBLIC_SUPABASE_URL=https://your-project-ref.supabase.co
+NEXT_PUBLIC_SUPABASE_ANON_KEY=your-anon-key
+SUPABASE_SERVICE_ROLE_KEY=your-service-role-key
+
+# YouTube OAuth (optional — only needed for auto-publish)
+YOUTUBE_CLIENT_ID=your-client-id
+YOUTUBE_CLIENT_SECRET=your-client-secret
+YOUTUBE_REDIRECT_URI=http://localhost:3033/api/auth/youtube/callback
+
+VIDEO_OUTPUT_DIR=C:/reelforge/videos          # must match the worker's value — this is how the web app serves finished videos
+```
+
+> **Known gap — YouTube OAuth callback is incomplete.** `/api/auth/youtube` (GET) redirects to Google's consent screen using `YOUTUBE_REDIRECT_URI`, and the same route's POST handler exchanges an auth code for tokens — but nothing in the codebase currently handles Google's redirect back to that URI (no route exists at `/api/auth/youtube/callback`, and `/auth/callback` is a *different* route for Supabase's own sign-in flow, unrelated to YouTube). Connecting a YouTube account via the Settings/Onboarding "Connect YouTube" button will not currently complete end-to-end. Auto-publish to YouTube requires a `youtube_accounts` row to exist for your user — until this callback gap is fixed, that means inserting one manually (via the Supabase dashboard or CLI) with tokens obtained through some other means, or fixing the callback route yourself.
 
 ---
 
@@ -322,7 +387,7 @@ npm install -g supabase
 supabase login
 supabase link --project-ref your-project-ref
 
-# Push all migrations (currently 8)
+# Push all migrations (currently 12)
 supabase db push --linked --include-all
 ```
 
@@ -338,6 +403,9 @@ Migrations applied:
 | 20260515000006 | Add duration_minutes to video_jobs |
 | 20260515000007 | Add voice_clones table + language column on video_jobs |
 | 20260515000008 | Create voice-references Supabase Storage bucket |
+| 20260716000009 | Add duration_seconds / transition_type / transition_duration_ms to video_jobs (exact-duration + transitions feature) |
+| 20260717000010 | Add caption_style to video_jobs (caption style presets) |
+| 20260718000011 | Add music_enabled to video_jobs (background music toggle) |
 
 ---
 
@@ -345,13 +413,13 @@ Migrations applied:
 
 ### Manual (any OS)
 
-Open 6 separate terminals:
+Open 7 separate terminals:
 
 ```bash
 # Terminal 1 — Redis
 redis-server --port 6379
 
-# Terminal 2 — TTS / edge-tts fallback
+# Terminal 2 — edge-tts (fallback TTS only — Kokoro is primary)
 cd apps/tts-service && python src/main.py
 
 # Terminal 3 — Whisper (downloads model on first run)
@@ -361,12 +429,18 @@ cd apps/whisper-service && python main.py
 cd apps/chatterbox-service && venv/Scripts/activate && python src/main.py
 # macOS/Linux: source venv/bin/activate
 
-# Terminal 5 — Worker
+# Terminal 5 — Kokoro (primary TTS — do not skip this one)
+cd apps/kokoro-service && venv/Scripts/activate && python src/main.py
+# macOS/Linux: source venv/bin/activate
+
+# Terminal 6 — Worker
 cd apps/worker && pnpm start
 
-# Terminal 6 — Web app
+# Terminal 7 — Web app
 cd apps/web && npx next dev -p 3033
 ```
+
+Or just run `.\scripts\start-dev.ps1` from the project root (Windows) — it starts all 7 in the right order.
 
 ---
 
@@ -377,9 +451,10 @@ redis-cli ping                                  # PONG
 curl http://localhost:8000/health               # {"status":"healthy"}
 curl http://localhost:8001/health               # {"status":"healthy","model_loaded":true}
 curl http://localhost:8002/health               # {"status":"healthy","model_loaded":false}
+curl http://localhost:8003/health               # {"status":"healthy","model_loaded":true}
 ```
 
-> Chatterbox reports `model_loaded: false` until the first synthesis request — that is normal.
+> Chatterbox reports `model_loaded: false` until the first synthesis request — that is normal. Kokoro loads its model in a background thread at startup, so `model_loaded` should flip to `true` within a few seconds of the process starting (before that it shows `model_loading: true`).
 
 Then open http://localhost:3033 in your browser.
 
@@ -395,6 +470,19 @@ pnpm test:pipeline "5 habits that changed my life"
 ```
 
 Output files land in `C:/temp/reelforge/<job-id>/` (Windows) or `/tmp/reelforge/<job-id>/` (macOS/Linux).
+
+Test a specific duration + transition:
+```bash
+pnpm test:pipeline "quick tip" --duration 30s --transition crossfade --transition-ms 400
+```
+`--duration` accepts `Ns`/`Nm` (e.g. `15s`, `2m`) or a bare number (interpreted as minutes, back-compat).
+
+### Automated tests
+```bash
+cd apps/worker
+pnpm test               # unit tests (vitest) — fast, no ffmpeg/network required
+pnpm test:integration   # real-ffmpeg duration-accuracy tests — needs ffmpeg + ffprobe on PATH
+```
 
 ---
 
@@ -414,6 +502,11 @@ pnpm install
 pip install -r apps/tts-service/requirements.txt
 pip install -r apps/whisper-service/requirements.txt
 
+# Kokoro (primary TTS — needs Python 3.12 specifically, see Section 8)
+cd apps/kokoro-service && py -3.12 -m venv venv && venv\Scripts\activate
+pip install -r requirements.txt
+cd ../..
+
 # Chatterbox (Python 3.12 safe install — see Section 8 for full details)
 cd apps/chatterbox-service && python -m venv venv && venv\Scripts\activate
 pip install --upgrade pip setuptools wheel
@@ -424,15 +517,15 @@ pip install s3tokenizer "safetensors==0.5.3" "transformers==5.2.0" "diffusers==0
 pip install fastapi "uvicorn[standard]" httpx pydantic soundfile librosa einops omegaconf resemble-perth conformer
 cd ../..
 
-# 5. Set up env files
+# 5. Set up env files (two different templates — see Section 10, incl. a security note)
 cp .env.example apps/worker/.env
-cp .env.example apps/web/.env.local
-# → fill in credentials
+cp apps/web/.env.local.example apps/web/.env.local
+# → fill in your own credentials in both files
 
 # 6. Apply DB migrations
 supabase db push --linked --include-all
 
 # 7. Start everything
 .\scripts\start-dev.ps1        # Windows
-# or manually start 5 terminals (see above)
+# or manually start 7 terminals (see Section 12)
 ```

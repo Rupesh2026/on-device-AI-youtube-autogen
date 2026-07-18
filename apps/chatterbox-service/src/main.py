@@ -20,6 +20,12 @@ import asyncio
 import threading
 from pathlib import Path
 
+# The default ~/.cache/huggingface can fail to create on some Windows setups
+# (same issue fixed for kokoro-service) — pin it to a path that always works.
+os.environ.setdefault("HF_HOME", "C:/reelforge/hf-cache" if os.name == "nt" else "/var/reelforge/hf-cache")
+os.makedirs(os.environ["HF_HOME"], exist_ok=True)
+os.environ.setdefault("HF_HUB_DISABLE_SYMLINKS_WARNING", "1")
+
 SUPPORTED_LANGS = {"en", "es", "fr", "de", "it", "pt", "hi"}
 
 # ─── Model singleton ───────────────────────────────────────────────────────────
@@ -133,7 +139,7 @@ async def synthesize(req: SynthRequest):
         # Load model + synthesize in thread pool so we don't block the event loop
         def _synthesize():
             m = get_model()
-            wav = m.generate(clean_text, audio_prompt_path=reference_path, exps=0.5)
+            wav = m.generate(clean_text, audio_prompt_path=reference_path, exaggeration=0.5)
             return wav, m.sr
 
         wav, sample_rate = await asyncio.get_event_loop().run_in_executor(None, _synthesize)

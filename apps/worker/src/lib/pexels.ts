@@ -160,6 +160,53 @@ async function downloadFile(url: string, destPath: string): Promise<void> {
   await pipeline(response.data, createWriteStream(destPath));
 }
 
+const PEXELS_429_BACKOFF_MS = 1500;
+const PEXELS_429_MAX_BACKOFF_MS = 4000;
+
+function isRateLimited(err: unknown): boolean {
+  return axios.isAxiosError(err) && err.response?.status === 429;
+}
+
+function backoffMsFor(err: unknown): number {
+  if (axios.isAxiosError(err)) {
+    const retryAfter = Number(err.response?.headers?.['retry-after']);
+    if (Number.isFinite(retryAfter) && retryAfter > 0) {
+      return Math.min(retryAfter * 1000, PEXELS_429_MAX_BACKOFF_MS);
+    }
+  }
+  return PEXELS_429_BACKOFF_MS;
+}
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+// One search request, with exactly one bounded backoff+retry on 429 — never
+// open-ended. At 35-50 scenes a job can issue 300-400+ Pexels calls with no
+// prior rate-limit handling at all; this smooths over short bursts without
+// turning a sustained rate limit into a long blocking wait (see the
+// "genuine quota exhaustion" note on tryQueryChain's catch below).
+async function pexelsGet(
+  params: Record<string, string | number>,
+  apiKey: string,
+): Promise<PexelsVideo[]> {
+  try {
+    const { data } = await axios.get<PexelsSearchResponse>(`${PEXELS_BASE}/search`, {
+      params, headers: { Authorization: apiKey },
+    });
+    return data.videos;
+  } catch (err) {
+    if (!isRateLimited(err)) throw err;
+    const wait = backoffMsFor(err);
+    console.warn(`[Pexels] 429 rate limited on "${params.query}" — backing off ${wait}ms then retrying once`);
+    await sleep(wait);
+    const { data } = await axios.get<PexelsSearchResponse>(`${PEXELS_BASE}/search`, {
+      params, headers: { Authorization: apiKey },
+    });
+    return data.videos; // if this ALSO 429s, it throws naturally — caller sees it as still-rate-limited
+  }
+}
+
 async function searchPexels(
   query: string,
   portrait: boolean,
@@ -168,19 +215,18 @@ async function searchPexels(
 ): Promise<PexelsVideo[]> {
   const orientation = portrait ? 'portrait' : 'landscape';
   try {
-    const { data } = await axios.get<PexelsSearchResponse>(`${PEXELS_BASE}/search`, {
-      params: { query, per_page: perPage, orientation },
-      headers: { Authorization: apiKey },
-    });
-    if (data.videos.length) return data.videos;
-  } catch {
-    // orientation filter can cause empty results — retry without it
+    const videos = await pexelsGet({ query, per_page: perPage, orientation }, apiKey);
+    if (videos.length) return videos;
+  } catch (err) {
+    // Still 429 after the one bounded retry inside pexelsGet — retrying
+    // immediately into an active rate limit with a THIRD request (the
+    // no-orientation fallback below) is pointless and just burns more of
+    // the same rate-limit budget. Surface it distinctly instead.
+    if (isRateLimited(err)) throw err;
+    // any other error (network blip, orientation filter causing an odd
+    // response, etc.) — retry without the orientation filter, unchanged
   }
-  const { data } = await axios.get<PexelsSearchResponse>(`${PEXELS_BASE}/search`, {
-    params: { query, per_page: perPage },
-    headers: { Authorization: apiKey },
-  });
-  return data.videos;
+  return pexelsGet({ query, per_page: perPage }, apiKey);
 }
 
 // Walk through the query chain until we find an unused clip
@@ -194,8 +240,14 @@ async function tryQueryChain(
     let videos: PexelsVideo[];
     try {
       videos = await searchPexels(query, portrait, apiKey);
-    } catch {
-      console.warn(`[Pexels] Search failed for "${query}", trying next`);
+    } catch (err) {
+      // Distinguishing rate-limiting from other failures in the log matters
+      // at scale: scattered "rate limited" warnings across a long job are
+      // expected and self-heal via the backoff above; a long RUN of
+      // consecutive ones means the free-tier hourly quota is genuinely
+      // exhausted (no backoff fixes that — it needs a paid tier or fewer
+      // queries/scene, not more retries).
+      console.warn(`[Pexels] ${isRateLimited(err) ? 'rate limited (429)' : 'search failed'} for "${query}", trying next`);
       continue;
     }
 

@@ -24,6 +24,9 @@ dist/
 apps/tts-service/venv/
 apps/whisper-service/venv/
 apps/whisper-service/.cache/
+apps/kokoro-service/venv/
+apps/kokoro-service/.cache/
+apps/chatterbox-service/venv/
 __pycache__/
 *.pyc
 *.pyo

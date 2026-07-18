@@ -52,8 +52,8 @@ npm install -g pnpm
 ## Step 4 — Clone the Repo
 
 ```bash
-git clone https://github.com/Rupesh2026/MilVideo.git
-cd MilVideo
+git clone https://github.com/Rupesh2026/on-device-AI-youtube-autogen.git
+cd on-device-AI-youtube-autogen
 git checkout feature/Rupesh
 ```
 

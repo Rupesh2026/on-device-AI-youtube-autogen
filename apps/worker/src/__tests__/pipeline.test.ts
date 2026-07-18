@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { z } from 'zod';
 
 // ─── Schema tests (pure — no mocks needed) ────────────────────────────
@@ -143,16 +143,15 @@ describe('ScriptOutputSchema', () => {
 
 // ─── Duration spec tests ──────────────────────────────────────────────
 // getDurationSpec is not exported, so we test it indirectly through
-// the prompt content via generateScript. We test the boundaries directly
-// by importing and calling the function after extracting its logic.
-
-// Since getDurationSpec is internal to script.ts, we test its effects
-// through the mock of generateScript (see below). The key invariants are:
-//   1 min  → 6–8 scenes,  130–150 words, maxTokens = 1536
-//   2 min  → 10–14 scenes, 260–300 words, maxTokens = 2048
-//   3 min  → 15–20 scenes, 390–450 words, maxTokens = 3072
-//   6 min  → 25–35 scenes, 780–900 words, maxTokens = 4096
-//   10 min → 35–50 scenes, 1300–1500 words, maxTokens = 6144
+// the prompt content via generateScript (see the generateScript describe
+// block below). The key invariants, keyed by seconds:
+//   15s  → 3–4 scenes,   30–40 words,   maxTokens = 512
+//   30s  → 4–6 scenes,   65–80 words,   maxTokens = 768
+//   60s  → 6–8 scenes,   130–150 words, maxTokens = 1536
+//   120s → 10–14 scenes, 260–300 words, maxTokens = 2048
+//   180s → 15–20 scenes, 390–450 words, maxTokens = 3072
+//   360s → 25–35 scenes, 780–900 words, maxTokens = 4096
+//   600s → 35–50 scenes, 1300–1500 words, maxTokens = 6144
 
 // ─── buildQueryChain tests (pure) ────────────────────────────────────
 
@@ -268,19 +267,35 @@ describe('buildQueryChain', () => {
 
 // ─── generateScript tests (mocked ollama) ────────────────────────────
 
+// script.ts does `import { Ollama } from 'ollama'; const ollama = new Ollama(...)`
+// (a class, not a default-export singleton) — mock the constructor to always
+// return the same shared `generate` mock so the rest of this file's
+// `vi.mocked(ollama.generate)` calls keep working unchanged.
+const { generateMock } = vi.hoisted(() => ({ generateMock: vi.fn() }));
 vi.mock('ollama', () => ({
-  default: {
-    generate: vi.fn(),
-  },
+  Ollama: vi.fn().mockImplementation(() => ({ generate: generateMock })),
 }));
 
-import ollama from 'ollama';
+const ollama = { generate: generateMock };
 import { generateScript } from '../jobs/script';
+
+// generateScript calls ollama.generate({ stream: true, ... }) and iterates the
+// resolved value with `for await`, so the mock must resolve to an async
+// iterable yielding chunks with a `.response` field, not a plain object.
+async function* fakeStream(response: string): AsyncGenerator<{ response: string }> {
+  yield { response };
+}
+
+// Long enough to clear every duration bucket's word-count shortfall floor
+// (largest: 600s bucket, 1300-word min, 0.85 threshold = 1105) so existing
+// tests exercise exactly one ollama.generate call, as originally intended —
+// retry behavior is covered by dedicated tests in the generateScript block.
+const LONG_ENOUGH_NARRATION = Array(1600).fill('word').join(' ');
 
 function makeScriptJSON(overrides: Record<string, unknown> = {}): string {
   return JSON.stringify({
     hook:            'Most people quit too early.',
-    narration:       'The average person gives up three feet from gold. [pause:800ms] They never know how close they were.',
+    narration:       LONG_ENOUGH_NARRATION,
     scenes: [
       {
         query:    'person digging mine close to exit',
@@ -311,9 +326,9 @@ describe('generateScript', () => {
   });
 
   it('returns a validated ScriptOutput on success', async () => {
-    vi.mocked(ollama.generate).mockResolvedValue({ response: makeScriptJSON() } as any);
+    vi.mocked(ollama.generate).mockResolvedValue(fakeStream(makeScriptJSON()));
 
-    const result = await generateScript('discipline', 'hook text', 'angle', 'cta text', 1);
+    const result = await generateScript('discipline', 'hook text', 'angle', 'cta text', 60);
 
     expect(result.hook).toBe('Most people quit too early.');
     expect(result.scenes).toHaveLength(1);
@@ -322,9 +337,9 @@ describe('generateScript', () => {
   });
 
   it('passes the correct model and system prompt to ollama', async () => {
-    vi.mocked(ollama.generate).mockResolvedValue({ response: makeScriptJSON() } as any);
+    vi.mocked(ollama.generate).mockResolvedValue(fakeStream(makeScriptJSON()));
 
-    await generateScript('topic', 'hook', 'angle', 'cta', 1);
+    await generateScript('topic', 'hook', 'angle', 'cta', 60);
 
     const callArgs = vi.mocked(ollama.generate).mock.calls[0][0] as any;
     expect(callArgs.system).toContain('ReelForge ScriptAI');
@@ -333,44 +348,82 @@ describe('generateScript', () => {
   });
 
   it('uses higher num_predict for longer durations', async () => {
-    vi.mocked(ollama.generate).mockResolvedValue({ response: makeScriptJSON() } as any);
+    // Both <=180s, single-call — long-form (>180s) routes through per-act
+    // chunked generation instead (see the dedicated describe block below).
+    vi.mocked(ollama.generate).mockResolvedValue(fakeStream(makeScriptJSON()));
 
-    await generateScript('topic', 'hook', 'angle', 'cta', 1);
+    await generateScript('topic', 'hook', 'angle', 'cta', 60);
     const tokens1 = (vi.mocked(ollama.generate).mock.calls[0][0] as any).options.num_predict;
 
-    vi.mocked(ollama.generate).mockResolvedValue({ response: makeScriptJSON() } as any);
-    await generateScript('topic', 'hook', 'angle', 'cta', 10);
-    const tokens10 = (vi.mocked(ollama.generate).mock.calls[1][0] as any).options.num_predict;
+    vi.mocked(ollama.generate).mockResolvedValue(fakeStream(makeScriptJSON()));
+    await generateScript('topic', 'hook', 'angle', 'cta', 180);
+    const tokens3 = (vi.mocked(ollama.generate).mock.calls[1][0] as any).options.num_predict;
 
-    expect(tokens10).toBeGreaterThan(tokens1);
+    expect(tokens3).toBeGreaterThan(tokens1);
   });
 
   it('mentions the correct word target in the prompt for each duration', async () => {
+    // Only <=180s cases here — these are single-call (short-form) durations.
+    // Buckets past 180s route through per-act chunked generation (see the
+    // "long-form (act-based) generation" describe block below), where the
+    // per-call word target is a fraction of the bucket's targetWords, not
+    // the bucket's own targetWords string.
     const cases: Array<[number, string]> = [
-      [1,  '130–150'],
-      [2,  '260–300'],
-      [3,  '390–450'],
-      [6,  '780–900'],
-      [10, '1300–1500'],
+      [15,  '35–45'],
+      [30,  '70–85'],
+      [60,  '145–165'],
+      [120, '290–325'],
+      [180, '430–480'],
     ];
 
-    for (const [mins, expectedWords] of cases) {
-      vi.mocked(ollama.generate).mockResolvedValue({ response: makeScriptJSON() } as any);
-      await generateScript('topic', 'hook', 'angle', 'cta', mins);
+    for (const [seconds, expectedWords] of cases) {
+      vi.mocked(ollama.generate).mockResolvedValue(fakeStream(makeScriptJSON()));
+      await generateScript('topic', 'hook', 'angle', 'cta', seconds);
       const prompt = (vi.mocked(ollama.generate).mock.calls.at(-1)![0] as any).prompt as string;
       expect(prompt).toContain(expectedWords);
     }
   });
 
-  it('throws on invalid JSON from ollama', async () => {
-    vi.mocked(ollama.generate).mockResolvedValue({ response: 'not json at all' } as any);
-    await expect(generateScript('topic', 'hook', 'angle', 'cta', 1)).rejects.toThrow();
+  it('reports the real requested seconds for a custom value, using nearest-bucket word guidance', async () => {
+    vi.mocked(ollama.generate).mockResolvedValue(fakeStream(makeScriptJSON()));
+    await generateScript('topic', 'hook', 'angle', 'cta', 45);
+    const prompt = (vi.mocked(ollama.generate).mock.calls.at(-1)![0] as any).prompt as string;
+    expect(prompt).toContain('Target duration: 45 seconds');
+    expect(prompt).toContain('145–165'); // nearest bucket is the 60s one
   });
 
-  it('throws when Zod validation fails (missing required field)', async () => {
+  it('handles duration bucket boundaries correctly', async () => {
+    // Boundaries within the single-call (<=180s) range only — see the
+    // "long-form (act-based) generation" block for the 180/181s short-form
+    // vs. long-form routing boundary, which is multi-call and asserted
+    // differently (call count, not a single prompt's word target).
+    const boundaryCases: Array<[number, string]> = [
+      [15,  '35–45'],    // exactly at 15s bucket ceiling
+      [16,  '70–85'],    // just over → next bucket (30s)
+    ];
+    for (const [seconds, expectedWords] of boundaryCases) {
+      vi.mocked(ollama.generate).mockResolvedValue(fakeStream(makeScriptJSON()));
+      await generateScript('topic', 'hook', 'angle', 'cta', seconds);
+      const prompt = (vi.mocked(ollama.generate).mock.calls.at(-1)![0] as any).prompt as string;
+      expect(prompt).toContain(expectedWords);
+      expect(prompt).toContain(`Target duration: ${seconds} seconds`);
+    }
+  });
+
+  it('throws on invalid JSON from ollama after exhausting retries', async () => {
+    // mockImplementation (not mockResolvedValue) so each of the 3 retry
+    // attempts gets its own fresh async generator — fakeStream's generator
+    // is single-use, and generateScript now retries on parse failures too.
+    vi.mocked(ollama.generate).mockImplementation(() => Promise.resolve(fakeStream('not json at all')));
+    await expect(generateScript('topic', 'hook', 'angle', 'cta', 60)).rejects.toThrow();
+    expect(ollama.generate).toHaveBeenCalledTimes(3);
+  });
+
+  it('throws when Zod validation fails on every attempt (missing required field)', async () => {
     const bad = makeScriptJSON({ hook: undefined });
-    vi.mocked(ollama.generate).mockResolvedValue({ response: bad } as any);
-    await expect(generateScript('topic', 'hook', 'angle', 'cta', 1)).rejects.toThrow(z.ZodError);
+    vi.mocked(ollama.generate).mockImplementation(() => Promise.resolve(fakeStream(bad)));
+    await expect(generateScript('topic', 'hook', 'angle', 'cta', 60)).rejects.toThrow(z.ZodError);
+    expect(ollama.generate).toHaveBeenCalledTimes(3);
   });
 
   it('accepts a valid script where scenes have no visual field', async () => {
@@ -379,16 +432,214 @@ describe('generateScript', () => {
         query: 'person running park', duration: 8, text: 'Keep moving.',
       }],
     });
-    vi.mocked(ollama.generate).mockResolvedValue({ response: noVisual } as any);
+    vi.mocked(ollama.generate).mockResolvedValue(fakeStream(noVisual));
 
-    const result = await generateScript('topic', 'hook', 'angle', 'cta', 1);
+    const result = await generateScript('topic', 'hook', 'angle', 'cta', 60);
     expect(result.scenes[0].visual).toBeUndefined();
   });
 
-  it('rejects a script with seo_tags as a string instead of array', async () => {
+  it('rejects a script with seo_tags as a string instead of array, on every attempt', async () => {
     const bad = makeScriptJSON({ seo_tags: 'mindset, motivation' });
-    vi.mocked(ollama.generate).mockResolvedValue({ response: bad } as any);
-    await expect(generateScript('topic', 'hook', 'angle', 'cta', 1)).rejects.toThrow(z.ZodError);
+    vi.mocked(ollama.generate).mockImplementation(() => Promise.resolve(fakeStream(bad)));
+    await expect(generateScript('topic', 'hook', 'angle', 'cta', 60)).rejects.toThrow(z.ZodError);
+    expect(ollama.generate).toHaveBeenCalledTimes(3);
+  });
+
+  it('retries when the first attempt is invalid JSON, and returns the recovered result', async () => {
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+    vi.mocked(ollama.generate)
+      .mockResolvedValueOnce(fakeStream('{"hook": "unterminated string oops'))
+      .mockResolvedValueOnce(fakeStream(makeScriptJSON()));
+
+    const result = await generateScript('topic', 'hook', 'angle', 'cta', 60);
+
+    expect(ollama.generate).toHaveBeenCalledTimes(2);
+    expect(result.hook).toBe('Most people quit too early.');
+    // Second attempt's prompt should carry a corrective note about escaping quotes
+    const secondPrompt = (vi.mocked(ollama.generate).mock.calls[1][0] as any).prompt as string;
+    expect(secondPrompt).toContain('invalid JSON');
+    expect(secondPrompt).toContain('escape');
+    expect(warnSpy).toHaveBeenCalled();
+
+    warnSpy.mockRestore();
+  });
+
+  it('retries when the first attempt is too short, and returns the longer result', async () => {
+    const short = Array(30).fill('word').join(' ');   // well under the 60s-bucket retry floor (124 = ceil(145*0.85))
+    const long  = Array(150).fill('word').join(' ');  // clears the floor
+
+    vi.mocked(ollama.generate)
+      .mockResolvedValueOnce(fakeStream(makeScriptJSON({ narration: short })))
+      .mockResolvedValueOnce(fakeStream(makeScriptJSON({ narration: long })));
+
+    const result = await generateScript('topic', 'hook', 'angle', 'cta', 60);
+
+    expect(ollama.generate).toHaveBeenCalledTimes(2);
+    expect(result.narration).toBe(long);
+  });
+
+  it('gives up after MAX_ATTEMPTS, returns the longest attempt, and logs a warning', async () => {
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const a1 = Array(20).fill('word').join(' ');
+    const a2 = Array(50).fill('word').join(' ');
+    const a3 = Array(90).fill('word').join(' '); // longest of the three, still short of the 124-word retry floor
+
+    vi.mocked(ollama.generate)
+      .mockResolvedValueOnce(fakeStream(makeScriptJSON({ narration: a1 })))
+      .mockResolvedValueOnce(fakeStream(makeScriptJSON({ narration: a2 })))
+      .mockResolvedValueOnce(fakeStream(makeScriptJSON({ narration: a3 })));
+
+    const result = await generateScript('topic', 'hook', 'angle', 'cta', 60);
+
+    expect(ollama.generate).toHaveBeenCalledTimes(3);
+    expect(result.narration).toBe(a3);
+    expect(warnSpy).toHaveBeenCalled();
+
+    warnSpy.mockRestore();
+  });
+
+  it('does not retry when the first attempt already meets the word-count target', async () => {
+    vi.mocked(ollama.generate).mockResolvedValue(fakeStream(makeScriptJSON())); // default fixture is long enough
+
+    await generateScript('topic', 'hook', 'angle', 'cta', 60);
+
+    expect(ollama.generate).toHaveBeenCalledTimes(1);
+  });
+
+});
+
+// ─── generateScript — long-form (act-based) generation (>180s) ──────
+//
+// Long-form durations (>180s) route through per-act chunked generation
+// instead of a single mega-call (see generateLongFormScript in script.ts —
+// a single call asked for the full 1450-1620 word/35-50 scene target was
+// measured, live, to plateau around 800-900 words regardless of the ask).
+// ActContinuationSchema only requires {narration, scenes}, and Zod strips
+// unknown keys by default, so a single fixture with the FULL ScriptOutput
+// shape (hook/cta/seo/narration/scenes) validates against both the act-1
+// schema and the continuation-only schema used for every act after it —
+// no need for two separate fixture shapes.
+
+describe('generateScript — long-form (act-based) generation', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  function makeActFixture(narrationWords: number, sceneCount: number): string {
+    return JSON.stringify({
+      hook: 'Long form hook line.',
+      cta: 'Follow for more.',
+      seo_title: 'Long Form SEO Title',
+      seo_description: 'Long form seo description.',
+      seo_tags: ['tag1', 'tag2', 'tag3', 'tag4', 'tag5'],
+      narration: Array(narrationWords).fill('actword').join(' '),
+      scenes: Array.from({ length: sceneCount }, (_, i) => ({
+        query: `act scene ${i}`, duration: 8, text: `Scene ${i}.`,
+        visual: {
+          primary_query:    `act scene ${i}`,
+          subject:          'object',
+          fallback_queries: ['alt1', 'alt2', 'alt3'],
+          negative_terms:   ['bad'],
+          mood:             'calm',
+          composition:      'any',
+          duration_seconds: 8,
+        },
+      })),
+    });
+  }
+
+  it('uses a single ollama call at and below the 180s boundary', async () => {
+    vi.mocked(ollama.generate).mockResolvedValue(fakeStream(makeScriptJSON()));
+    await generateScript('topic', 'hook', 'angle', 'cta', 180);
+    expect(ollama.generate).toHaveBeenCalledTimes(1);
+  });
+
+  it('splits into multiple act calls just past the 180s boundary', async () => {
+    vi.mocked(ollama.generate).mockImplementation(() => Promise.resolve(fakeStream(makeActFixture(350, 8))));
+    await generateScript('topic', 'hook', 'angle', 'cta', 181); // falls in the 360s bucket → 3 acts
+    expect(ollama.generate).toHaveBeenCalledTimes(3);
+  });
+
+  it('scales act count with duration: 3 acts at 360s, 5 acts at 600s, clamped to 6 beyond that', async () => {
+    vi.mocked(ollama.generate).mockImplementation(() => Promise.resolve(fakeStream(makeActFixture(350, 8))));
+    await generateScript('topic', 'hook', 'angle', 'cta', 360);
+    expect(ollama.generate).toHaveBeenCalledTimes(3);
+
+    vi.clearAllMocks();
+    vi.mocked(ollama.generate).mockImplementation(() => Promise.resolve(fakeStream(makeActFixture(350, 8))));
+    await generateScript('topic', 'hook', 'angle', 'cta', 600);
+    expect(ollama.generate).toHaveBeenCalledTimes(5);
+
+    vi.clearAllMocks();
+    vi.mocked(ollama.generate).mockImplementation(() => Promise.resolve(fakeStream(makeActFixture(350, 8))));
+    await generateScript('topic', 'hook', 'angle', 'cta', 1200);
+    expect(ollama.generate).toHaveBeenCalledTimes(6);
+  });
+
+  it('labels each act prompt with its position and total act count', async () => {
+    vi.mocked(ollama.generate).mockImplementation(() => Promise.resolve(fakeStream(makeActFixture(350, 8))));
+    await generateScript('topic', 'hook', 'angle', 'cta', 600);
+    const prompts = vi.mocked(ollama.generate).mock.calls.map((c) => (c[0] as any).prompt as string);
+    expect(prompts[0]).toContain('ACT 1 of 5');
+    expect(prompts[1]).toContain('ACT 2 of 5');
+    expect(prompts[4]).toContain('ACT 5 of 5');
+  });
+
+  it('only the first act prompt requests hook/cta/seo fields', async () => {
+    vi.mocked(ollama.generate).mockImplementation(() => Promise.resolve(fakeStream(makeActFixture(350, 8))));
+    await generateScript('topic', 'hook', 'angle', 'cta', 600);
+    const prompts = vi.mocked(ollama.generate).mock.calls.map((c) => (c[0] as any).prompt as string);
+    // Match the schema FIELD DEFINITION line, not the "Opening hook concept"
+    // input echo (which every act's prompt includes and which, with a test
+    // arg literally named "hook", would also contain the substring `"hook"`).
+    expect(prompts[0]).toContain('"hook": "string');
+    expect(prompts[1]).not.toContain('"hook": "string');
+  });
+
+  it('rotates re-hook techniques across acts after the first, without repeating consecutively', async () => {
+    vi.mocked(ollama.generate).mockImplementation(() => Promise.resolve(fakeStream(makeActFixture(350, 8))));
+    await generateScript('topic', 'hook', 'angle', 'cta', 600);
+    const prompts = vi.mocked(ollama.generate).mock.calls.map((c) => (c[0] as any).prompt as string);
+    expect(prompts[1]).toContain('RE-HOOK beat using this technique');
+    const techniqueLine = (p: string) => p.split('RE-HOOK beat using this technique:')[1]?.split('\n')[0];
+    expect(techniqueLine(prompts[1])).not.toBe(techniqueLine(prompts[2]));
+  });
+
+  it('signals the true climax/payoff/callback requirement only on the final act', async () => {
+    vi.mocked(ollama.generate).mockImplementation(() => Promise.resolve(fakeStream(makeActFixture(350, 8))));
+    await generateScript('topic', 'hook', 'angle', 'cta', 360); // 3 acts
+    const prompts = vi.mocked(ollama.generate).mock.calls.map((c) => (c[0] as any).prompt as string);
+    expect(prompts[0]).not.toContain('FINAL act');
+    expect(prompts[1]).not.toContain('FINAL act');
+    expect(prompts[2]).toContain('FINAL act');
+  });
+
+  it("concatenates every act's narration and scenes into the final script, in order", async () => {
+    vi.mocked(ollama.generate).mockImplementation(() => Promise.resolve(fakeStream(makeActFixture(350, 4))));
+    const result = await generateScript('topic', 'hook', 'angle', 'cta', 360); // 3 acts
+    expect(result.scenes).toHaveLength(12); // 3 acts * 4 scenes
+    expect(result.hook).toBe('Long form hook line.');
+    expect(result.cta).toBe('Follow for more.');
+    expect(result.narration.split(/\s+/).length).toBeGreaterThan(350 * 2); // ~3 acts worth, well above any 1 act
+  });
+
+  it('retries an individual act that falls short of its per-act word floor', async () => {
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    let call = 0;
+    vi.mocked(ollama.generate).mockImplementation(() => {
+      call++;
+      // Act 1 (call 1) succeeds immediately. Act 2 (call 2) is short and
+      // retries; its retry (call 3) succeeds. Act 3 (call 4) succeeds.
+      if (call === 2) return Promise.resolve(fakeStream(makeActFixture(20, 4)));
+      return Promise.resolve(fakeStream(makeActFixture(350, 4)));
+    });
+
+    await generateScript('topic', 'hook', 'angle', 'cta', 360); // 3 acts
+
+    expect(ollama.generate).toHaveBeenCalledTimes(4);
+    expect(warnSpy).toHaveBeenCalled();
+    warnSpy.mockRestore();
   });
 });
 
@@ -564,5 +815,190 @@ describe('fetchBroll', () => {
     await fetchBroll('job7', [makeScene()], '/tmp/custom-broll', 'finance');
 
     expect(vi.mocked(fs.mkdir)).toHaveBeenCalledWith('/tmp/custom-broll', { recursive: true });
+  });
+
+  // ─── 429 backoff ─────────────────────────────────────────────────────
+  // vi.mock('axios') auto-mocks the whole module, including the static
+  // axios.isAxiosError helper — it must be told which rejected values count
+  // as a 429 for isRateLimited()/pexelsGet() to see them as rate-limited.
+
+  describe('429 rate-limit backoff', () => {
+    beforeEach(() => {
+      vi.useFakeTimers();
+    });
+
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it('backs off once on a 429 and succeeds on the bounded retry', async () => {
+      const rateLimitErr = { response: { status: 429, headers: {} } };
+      vi.mocked(axios.isAxiosError).mockImplementation((e: any) => e === rateLimitErr);
+
+      vi.mocked(axios.get)
+        .mockRejectedValueOnce(rateLimitErr)                                              // primary search — 429
+        .mockResolvedValueOnce({ data: { videos: [makePexelsVideo(1)], total_results: 1 } }) // bounded retry — succeeds
+        .mockResolvedValueOnce({ data: {} });                                              // download
+
+      const promise = fetchBroll('job-429a', [makeScene()], '/tmp/broll', 'finance');
+      await vi.runAllTimersAsync();
+      const clips = await promise;
+
+      expect(clips).toHaveLength(1);
+      const searchCalls = vi.mocked(axios.get).mock.calls.filter(c => (c[0] as string).includes('/videos/search'));
+      expect(searchCalls).toHaveLength(2); // initial 429 + one bounded retry, no more
+    });
+
+    it('does not burn a third request when still rate-limited after the bounded retry', async () => {
+      const rateLimitErr = { response: { status: 429, headers: {} } };
+      vi.mocked(axios.isAxiosError).mockImplementation((e: any) => e === rateLimitErr);
+      const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+      vi.mocked(axios.get)
+        .mockRejectedValueOnce(rateLimitErr)                                              // primary query, attempt 1 — 429
+        .mockRejectedValueOnce(rateLimitErr)                                              // primary query, bounded retry — still 429
+        .mockResolvedValueOnce({ data: { videos: [makePexelsVideo(3)], total_results: 1 } }) // next query in chain — succeeds
+        .mockResolvedValueOnce({ data: {} });                                              // download
+
+      const promise = fetchBroll('job-429b', [makeScene()], '/tmp/broll', 'finance');
+      await vi.runAllTimersAsync();
+      const clips = await promise;
+
+      expect(clips).toHaveLength(1);
+      // Exactly 3 search calls: 2 for the still-429 primary query (no pointless
+      // orientation-less 3rd try on it) + 1 for the next query, which succeeded.
+      const searchCalls = vi.mocked(axios.get).mock.calls.filter(c => (c[0] as string).includes('/videos/search'));
+      expect(searchCalls).toHaveLength(3);
+      expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('rate limited (429)'));
+
+      warnSpy.mockRestore();
+    });
+
+    it('honors a Retry-After header, capped at the max backoff', async () => {
+      const rateLimitErr = { response: { status: 429, headers: { 'retry-after': '10' } } };
+      vi.mocked(axios.isAxiosError).mockImplementation((e: any) => e === rateLimitErr);
+      const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+      vi.mocked(axios.get)
+        .mockRejectedValueOnce(rateLimitErr)
+        .mockResolvedValueOnce({ data: { videos: [makePexelsVideo(1)], total_results: 1 } })
+        .mockResolvedValueOnce({ data: {} });
+
+      const promise = fetchBroll('job-429c', [makeScene()], '/tmp/broll', 'finance');
+      await vi.runAllTimersAsync();
+      const clips = await promise;
+
+      expect(clips).toHaveLength(1);
+      // Retry-After asked for 10s, but the helper caps backoff at 4s (PEXELS_429_MAX_BACKOFF_MS).
+      expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('backing off 4000ms'));
+
+      warnSpy.mockRestore();
+    });
+  });
+});
+
+// ─── TTS / Whisper timeout sizing (mocked axios + supabase) ─────────
+
+vi.mock('@reelforge/db', () => {
+  const chain: any = {
+    from: vi.fn(() => chain),
+    select: vi.fn(() => chain),
+    eq: vi.fn(() => chain),
+    update: vi.fn(() => chain),
+    maybeSingle: vi.fn().mockResolvedValue({ data: null, error: null }),
+  };
+  return { supabase: chain };
+});
+vi.mock('../lib/voice-clone', () => ({ getUserVoiceCloneUrl: vi.fn().mockResolvedValue(null) }));
+vi.mock('../lib/ffprobe', () => ({ getMediaDuration: vi.fn() }));
+
+import { TTSStage } from '../pipeline/stages/tts.stage';
+import type { PipelineContext } from '../pipeline/context';
+import { generateCaptions } from '../lib/captions';
+import { getMediaDuration } from '../lib/ffprobe';
+
+function makeTtsCtx(narrationWords: number): PipelineContext {
+  return {
+    jobId: 'job-tts-1',
+    userId: 'user-1',
+    topic: 'test',
+    language: 'en',
+    jobDir: '/tmp/job-tts-1',
+    durationSeconds: 600,
+    transitionType: 'cut',
+    transitionDurationMs: 500,
+    captionStyle: 'clean_white',
+    musicEnabled: false,
+    script: {
+      hook: '', cta: '', seo_title: '', seo_description: '', seo_tags: [],
+      narration: Array(narrationWords).fill('word').join(' '),
+      scenes: [],
+    } as any,
+  };
+}
+
+describe('TTSStage timeout sizing', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('sizes the Kokoro synthesis timeout from narration word count', async () => {
+    vi.mocked(axios.post).mockResolvedValue({ data: {} });
+
+    await TTSStage.execute(makeTtsCtx(1600)); // top of the 10-minute bucket's word range
+
+    const kokoroCall = vi.mocked(axios.post).mock.calls.find(c => (c[0] as string).includes(':8003'));
+    expect(kokoroCall).toBeDefined();
+    // Math.max(120_000, round(1600*350)+60_000) = 620_000
+    expect((kokoroCall![2] as any).timeout).toBe(620_000);
+  });
+
+  it('floors the timeout at 120s for very short narration', async () => {
+    vi.mocked(axios.post).mockResolvedValue({ data: {} });
+
+    await TTSStage.execute(makeTtsCtx(10));
+
+    const kokoroCall = vi.mocked(axios.post).mock.calls.find(c => (c[0] as string).includes(':8003'));
+    expect((kokoroCall![2] as any).timeout).toBe(120_000);
+  });
+
+  it('falls back to edge-tts with its own flat 5-minute timeout when Kokoro fails', async () => {
+    vi.mocked(axios.post)
+      .mockRejectedValueOnce(new Error('kokoro down'))
+      .mockResolvedValueOnce({ data: {} });
+
+    await TTSStage.execute(makeTtsCtx(1600));
+
+    const edgeCall = vi.mocked(axios.post).mock.calls.find(c => (c[0] as string).includes(':8000'));
+    expect(edgeCall).toBeDefined();
+    expect((edgeCall![2] as any).timeout).toBe(5 * 60 * 1000);
+  });
+});
+
+describe('generateCaptions timeout sizing', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('sizes the Whisper timeout from the actual audio duration', async () => {
+    vi.mocked(getMediaDuration).mockResolvedValue(600);
+    vi.mocked(axios.post).mockResolvedValue({ data: { srt: 'srt content' } });
+
+    await generateCaptions('/tmp/narration.mp3');
+
+    const call = vi.mocked(axios.post).mock.calls.find(c => (c[0] as string).includes('/transcribe'));
+    expect(call).toBeDefined();
+    // Math.max(120_000, round(600*1500)+30_000) = 930_000
+    expect((call![2] as any).timeout).toBe(930_000);
+  });
+
+  it('floors the Whisper timeout at 120s for short audio', async () => {
+    vi.mocked(getMediaDuration).mockResolvedValue(5);
+    vi.mocked(axios.post).mockResolvedValue({ data: { srt: 'srt' } });
+
+    await generateCaptions('/tmp/short.mp3');
+
+    const call = vi.mocked(axios.post).mock.calls.find(c => (c[0] as string).includes('/transcribe'));
+    expect((call![2] as any).timeout).toBe(120_000);
   });
 });

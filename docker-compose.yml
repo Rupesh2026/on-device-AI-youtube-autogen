@@ -68,6 +68,27 @@ services:
       retries: 5
       start_period: 45s   # model download on first boot takes a moment
 
+  # ── Kokoro (primary local TTS — natural male + female voices) ──────────────
+  kokoro:
+    build:
+      context: .
+      dockerfile: docker/kokoro/Dockerfile
+    ports:
+      - "8003:8003"
+    volumes:
+      - reelforge-temp:/tmp/reelforge
+      - kokoro-cache:/tmp/hf-cache
+    environment:
+      TEMP_DIR: /tmp/reelforge
+      HF_HOME: /tmp/hf-cache
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://localhost:8003/health"]
+      interval: 15s
+      timeout: 10s
+      retries: 5
+      start_period: 60s   # Kokoro model download on first boot
+
   # ── Chatterbox (voice cloning) — optional, start with --profile voice-clone
   chatterbox:
     build:
@@ -102,6 +123,7 @@ services:
     environment:
       # Internal Docker network addresses — override any values from .env.docker
       REDIS_URL: redis://redis:6379
+      KOKORO_SERVICE_URL: http://kokoro:8003
       TTS_SERVICE_URL: http://tts:8000
       WHISPER_SERVICE_URL: http://whisper:8001
       CHATTERBOX_SERVICE_URL: http://chatterbox:8002
@@ -124,3 +146,4 @@ volumes:
   reelforge-temp:      # shared scratch space for audio, B-roll, temp files
   reelforge-videos:    # finished MP4 output
   whisper-cache:       # Whisper model weights (survive container restarts)
+  kokoro-cache:        # Kokoro / HF model weights (survive container restarts)

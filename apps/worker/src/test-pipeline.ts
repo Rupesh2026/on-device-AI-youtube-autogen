@@ -5,7 +5,10 @@
  *   pnpm test:pipeline [topic] [flags]
  *
  * Flags:
- *   --duration <1|2|3|6|10>   video length in minutes (default: 1)
+ *   --duration <15s|30s|1m|2m|3m|6m|10m|Ns|Nm>  video length (bare number = minutes, default: 1m)
+ *   --transition <cut|crossfade|slide>  clip transition (default: cut)
+ *   --transition-ms <N>       transition duration in ms (default: 300)
+ *   --voice <af_heart|af_bella|am_michael|am_fenrir>  Kokoro voice (default: af_heart)
  *   --language <en|es|fr|...>  language code — uses Chatterbox if voice clone exists (default: en)
  *   --skip-tts                skip TTS, use silence stub
  *   --skip-broll              skip Pexels, use placeholder clips
@@ -17,6 +20,7 @@
  *   pnpm test:pipeline "compound interest explained"
  *   pnpm test:pipeline "anxiety and social media" --duration 3 --language es
  *   pnpm test:pipeline "morning routine" --skip-broll --skip-upload
+ *   pnpm test:pipeline "quick tip" --duration 30s --transition crossfade
  */
 
 import 'dotenv/config';
@@ -36,11 +40,31 @@ import type { VisualBrief } from '@reelforge/shared';
 
 const args     = process.argv.slice(2);
 const topic    = args.find(a => !a.startsWith('--')) ?? '5 habits that changed my life';
-const duration = Number(args.find(a => a.startsWith('--duration='))?.split('=')[1]
-               ?? args[args.indexOf('--duration') + 1]) || 1;
+
+function parseDurationSeconds(raw: string | undefined): number {
+  if (!raw) return 60; // default: 1 minute
+  const m = raw.trim().match(/^(\d+(?:\.\d+)?)(s|m)?$/i);
+  if (!m) return 60;
+  const value = parseFloat(m[1]);
+  const unit = (m[2] ?? 'm').toLowerCase(); // bare number = minutes, back-compat with `--duration 3`
+  return unit === 's' ? Math.round(value) : Math.round(value * 60);
+}
+const durationRaw = args.find(a => a.startsWith('--duration='))?.split('=')[1]
+               ?? (args.indexOf('--duration') >= 0 ? args[args.indexOf('--duration') + 1] : undefined);
+const durationSeconds = parseDurationSeconds(durationRaw);
 const language = args.find(a => a.startsWith('--language='))?.split('=')[1]
                ?? (args.indexOf('--language') >= 0 ? args[args.indexOf('--language') + 1] : null)
                ?? 'en';
+const voice    = args.find(a => a.startsWith('--voice='))?.split('=')[1]
+               ?? (args.indexOf('--voice') >= 0 ? args[args.indexOf('--voice') + 1] : null)
+               ?? 'af_heart';
+const VALID_TRANSITIONS = new Set(['cut', 'crossfade', 'slide']);
+const transitionRaw = args.find(a => a.startsWith('--transition='))?.split('=')[1]
+               ?? (args.indexOf('--transition') >= 0 ? args[args.indexOf('--transition') + 1] : null)
+               ?? 'cut';
+const transitionType = (VALID_TRANSITIONS.has(transitionRaw) ? transitionRaw : 'cut') as 'cut' | 'crossfade' | 'slide';
+const transitionDurationMs = Number(args.find(a => a.startsWith('--transition-ms='))?.split('=')[1]
+               ?? args[args.indexOf('--transition-ms') + 1]) || 300;
 
 const SKIP_TTS      = args.includes('--skip-tts');
 const SKIP_BROLL    = args.includes('--skip-broll');
@@ -49,6 +73,7 @@ const SKIP_ASSEMBLE = args.includes('--skip-assemble');
 
 const TEMP_BASE       = process.env.TEMP_DIR || 'C:/temp/reelforge';
 const TTS_URL         = process.env.TTS_SERVICE_URL || 'http://localhost:8000';
+const KOKORO_URL      = process.env.KOKORO_SERVICE_URL || 'http://localhost:8003';
 const CHATTERBOX_URL  = process.env.CHATTERBOX_SERVICE_URL || 'http://localhost:8002';
 const TEST_USER       = '00000000-0000-0000-0000-000000000001';
 
@@ -101,9 +126,11 @@ async function run() {
   console.log(`\n${sep('═')}`);
   console.log(`  ReelForge Test Pipeline`);
   console.log(sep('═'));
-  console.log(`  Topic    : "${topic}"`);
-  console.log(`  Duration : ${duration} minute${duration > 1 ? 's' : ''}`);
-  console.log(`  Language : ${language}`);
+  console.log(`  Topic      : "${topic}"`);
+  console.log(`  Duration   : ${durationSeconds}s`);
+  console.log(`  Transition : ${transitionType}${transitionType !== 'cut' ? ` (${transitionDurationMs}ms)` : ''}`);
+  console.log(`  Language   : ${language}`);
+  console.log(`  Voice      : ${voice}`);
   console.log(`  Skipping : ${[
     SKIP_TTS      && 'TTS',
     SKIP_BROLL    && 'B-Roll',
@@ -120,7 +147,24 @@ async function run() {
 
   const { data: job, error } = await supabase
     .from('video_jobs')
-    .insert({ user_id: TEST_USER, topic, status: 'pending', duration_minutes: duration })
+    .insert({
+      user_id: TEST_USER, topic,
+      // NOT 'pending' — this script runs every pipeline stage inline itself
+      // (it doesn't go through the BullMQ worker at all). If this row were
+      // inserted as 'pending', the live worker's Realtime subscription
+      // (filter: status=eq.pending) AND its startup drainPendingJobs() sweep
+      // would BOTH also pick it up and reprocess it independently — silently
+      // running the entire pipeline twice, wasting compute and competing
+      // with this run for Ollama/CPU. 'standalone_test' matches neither the
+      // worker's Realtime filter nor its drain query, so it's invisible to
+      // the worker; this script's own dbUpdate() calls below still drive it
+      // through the normal status progression from here.
+      status: 'standalone_test',
+      duration_minutes: Math.ceil(durationSeconds / 60),
+      duration_seconds: durationSeconds,
+      transition_type: transitionType,
+      transition_duration_ms: transitionDurationMs,
+    })
     .select()
     .single();
 
@@ -147,7 +191,7 @@ async function run() {
         `Why ${topic} matters right now`,
         topic,
         'Follow for daily tips!',
-        duration,
+        durationSeconds,
       );
 
       const wordCount = s.narration.split(/\s+/).length;
@@ -192,12 +236,22 @@ async function run() {
           output_path: audioPath,
         });
       } else {
-        console.log(`\n       No voice clone for "${language}" — using edge-tts fallback`);
-        await axios.post(`${TTS_URL}/synthesize`, {
-          text: cleanText,
-          voice: 'af_heart',
-          output_path: audioPath,
-        });
+        try {
+          await axios.post(`${KOKORO_URL}/synthesize`, {
+            text: cleanText,
+            voice,
+            output_path: audioPath,
+          }, { timeout: 5 * 60 * 1000 });
+          console.log(`\n       Kokoro voice: ${voice}`);
+        } catch (err: any) {
+          const reason = err?.response?.data?.detail ?? err?.code ?? err?.message ?? String(err);
+          console.log(`\n       Kokoro unavailable (${reason}) — edge-tts fallback`);
+          await axios.post(`${TTS_URL}/synthesize`, {
+            text: cleanText,
+            voice,
+            output_path: audioPath,
+          });
+        }
       }
       const stat = await fs.stat(audioPath);
       console.log(`       Size: ${(stat.size / 1024).toFixed(0)} KB`);
@@ -257,6 +311,9 @@ async function run() {
         audioPath,
         srtPath,
         tempDir: jobDir,
+        targetDurationSeconds: durationSeconds,
+        transitionType,
+        transitionDurationMs,
       });
       console.log(`\n       Shorts : ${result.shortsPath}`);
       console.log(`       YouTube: ${result.youtubePath}`);
