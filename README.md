@@ -19,6 +19,12 @@ Give it a topic and a target length, and ReelForge writes the script, narrates i
 
 ---
 
+## Dashboard
+
+![ReelForge dashboard — generate a new video with duration, transition, caption style, music, language, and voice controls](docs/dashboard.png)
+
+---
+
 ## Architecture
 
 ```mermaid
