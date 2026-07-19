@@ -55,14 +55,14 @@ function Section({
   children: React.ReactNode;
 }) {
   return (
-    <div className="bg-[#141414] border border-[#222] rounded-2xl p-7">
+    <div className="bg-[#FFFFFF] border border-[#DEDBCF] rounded-2xl p-7">
       <div className="flex items-start gap-4 mb-6">
-        <div className="w-9 h-9 rounded-xl bg-[#1C1C1C] flex items-center justify-center flex-shrink-0">
-          <Icon size={16} className="text-[#888880]" />
+        <div className="w-9 h-9 rounded-xl bg-[#EDEBE3] flex items-center justify-center flex-shrink-0">
+          <Icon size={16} className="text-[#8A8778]" />
         </div>
         <div>
-          <h2 className="font-display font-semibold text-[#F0EDE8] text-sm">{title}</h2>
-          <p className="text-xs text-[#888880] mt-0.5">{description}</p>
+          <h2 className="font-display font-semibold text-[#2D2A26] text-sm">{title}</h2>
+          <p className="text-xs text-[#8A8778] mt-0.5">{description}</p>
         </div>
       </div>
       {children}
@@ -91,32 +91,32 @@ function ApiKeyField({
   return (
     <div>
       <div className="flex items-center gap-2 mb-1.5">
-        <label className="text-xs font-medium text-[#888880]">{label}</label>
+        <label className="text-xs font-medium text-[#8A8778]">{label}</label>
         {badge && (
-          <span className="text-[10px] font-medium text-[#888880] bg-[#1C1C1C] border border-[#2A2A2A] px-1.5 py-0.5 rounded-md">
+          <span className="text-[10px] font-medium text-[#8A8778] bg-[#EDEBE3] border border-[#DEDBCF] px-1.5 py-0.5 rounded-md">
             {badge}
           </span>
         )}
       </div>
       <div className="relative">
-        <Key size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#444]" />
+        <Key size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#A6A395]" />
         <input
           type={show ? 'text' : 'password'}
           value={value}
           onChange={(e) => onChange(e.target.value)}
           placeholder={placeholder}
           autoComplete="off"
-          className="w-full bg-[#1A1A1A] border border-[#2A2A2A] rounded-xl pl-10 pr-10 py-3 text-sm text-[#F0EDE8] placeholder-[#444] outline-none focus:border-[#F59E0B]/50 focus:ring-1 focus:ring-[#F59E0B]/20 transition-all font-mono"
+          className="w-full bg-[#FFFFFF] border border-[#DEDBCF] rounded-xl pl-10 pr-10 py-3 text-sm text-[#2D2A26] placeholder-[#A6A395] outline-none focus:border-[#BD5B39]/50 focus:ring-1 focus:ring-[#BD5B39]/20 transition-all font-mono"
         />
         <button
           type="button"
           onClick={() => setShow(!show)}
-          className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#444] hover:text-[#888880] transition-colors"
+          className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#A6A395] hover:text-[#8A8778] transition-colors"
         >
           {show ? <EyeOff size={14} /> : <Eye size={14} />}
         </button>
       </div>
-      {hint && <p className="text-[11px] text-[#444] mt-1.5">{hint}</p>}
+      {hint && <p className="text-[11px] text-[#A6A395] mt-1.5">{hint}</p>}
     </div>
   );
 }
@@ -195,31 +195,31 @@ export default function SettingsPage() {
 
   if (loadingInit) {
     return (
-      <div className="flex min-h-screen bg-[#0B0B0B] font-sans">
+      <div className="flex min-h-screen bg-[#F5F4EF] font-sans">
         <Sidebar />
         <main className="ml-56 flex-1 flex items-center justify-center">
-          <Loader2 size={22} className="text-[#444] animate-spin" />
+          <Loader2 size={22} className="text-[#A6A395] animate-spin" />
         </main>
       </div>
     );
   }
 
   return (
-    <div className="flex min-h-screen bg-[#0B0B0B] font-sans">
+    <div className="flex min-h-screen bg-[#F5F4EF] font-sans">
       <Sidebar />
 
       <main className="ml-56 flex-1 min-h-screen flex flex-col">
         {/* Header */}
-        <header className="sticky top-0 z-30 bg-[#0B0B0B]/90 backdrop-blur-md border-b border-[#222] px-8 py-4 flex items-center justify-between">
+        <header className="sticky top-0 z-30 bg-[#F5F4EF]/90 backdrop-blur-md border-b border-[#DEDBCF] px-8 py-4 flex items-center justify-between">
           <div>
-            <h1 className="font-display font-bold text-[#F0EDE8] text-base">Settings</h1>
-            <p className="text-xs text-[#888880] mt-0.5">API keys, generation defaults, account</p>
+            <h1 className="font-display font-bold text-[#2D2A26] text-base">Settings</h1>
+            <p className="text-xs text-[#8A8778] mt-0.5">API keys, generation defaults, account</p>
           </div>
           <button
             form="settings-form"
             type="submit"
             disabled={saving}
-            className="flex items-center gap-2 bg-[#F59E0B] text-[#0B0B0B] px-4 py-2 rounded-lg text-sm font-semibold hover:bg-[#FBBF24] disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+            className="flex items-center gap-2 bg-[#BD5B39] text-[#F5F4EF] px-4 py-2 rounded-lg text-sm font-semibold hover:bg-[#D97757] disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
           >
             {saving ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}
             {saving ? 'Saving…' : 'Save Changes'}
@@ -280,15 +280,15 @@ export default function SettingsPage() {
             <div className="space-y-5">
               {/* TTS Voice */}
               <div>
-                <label className="block text-xs font-medium text-[#888880] mb-1.5">
+                <label className="block text-xs font-medium text-[#8A8778] mb-1.5">
                   Default TTS Voice
                 </label>
                 <div className="relative">
-                  <Mic size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#444] pointer-events-none" />
+                  <Mic size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#A6A395] pointer-events-none" />
                   <select
                     value={settings.tts_voice}
                     onChange={(e) => set('tts_voice', e.target.value)}
-                    className="w-full appearance-none bg-[#1A1A1A] border border-[#2A2A2A] rounded-xl pl-10 pr-4 py-3 text-sm text-[#F0EDE8] outline-none focus:border-[#F59E0B]/50 focus:ring-1 focus:ring-[#F59E0B]/20 transition-all cursor-pointer"
+                    className="w-full appearance-none bg-[#FFFFFF] border border-[#DEDBCF] rounded-xl pl-10 pr-4 py-3 text-sm text-[#2D2A26] outline-none focus:border-[#BD5B39]/50 focus:ring-1 focus:ring-[#BD5B39]/20 transition-all cursor-pointer"
                   >
                     {TTS_VOICES.map((v) => (
                       <option key={v.value} value={v.value}>{v.label}</option>
@@ -299,7 +299,7 @@ export default function SettingsPage() {
 
               {/* Video Format */}
               <div>
-                <label className="block text-xs font-medium text-[#888880] mb-2">
+                <label className="block text-xs font-medium text-[#8A8778] mb-2">
                   Default Video Format
                 </label>
                 <div className="space-y-2">
@@ -308,17 +308,17 @@ export default function SettingsPage() {
                       key={f.value}
                       className={`flex items-center gap-4 px-4 py-3.5 rounded-xl border cursor-pointer transition-all ${
                         settings.video_format === f.value
-                          ? 'border-[#F59E0B]/40 bg-[#F59E0B]/5'
-                          : 'border-[#2A2A2A] bg-[#1A1A1A] hover:border-[#3A3A3A]'
+                          ? 'border-[#BD5B39]/40 bg-[#BD5B39]/5'
+                          : 'border-[#DEDBCF] bg-[#FFFFFF] hover:border-[#C9C6B8]'
                       }`}
                     >
                       <div className={`w-4 h-4 rounded-full border-2 flex items-center justify-center flex-shrink-0 ${
                         settings.video_format === f.value
-                          ? 'border-[#F59E0B]'
-                          : 'border-[#444]'
+                          ? 'border-[#BD5B39]'
+                          : 'border-[#A6A395]'
                       }`}>
                         {settings.video_format === f.value && (
-                          <div className="w-2 h-2 rounded-full bg-[#F59E0B]" />
+                          <div className="w-2 h-2 rounded-full bg-[#BD5B39]" />
                         )}
                       </div>
                       <input
@@ -331,11 +331,11 @@ export default function SettingsPage() {
                       />
                       <div>
                         <div className={`text-sm font-medium ${
-                          settings.video_format === f.value ? 'text-[#F0EDE8]' : 'text-[#888880]'
+                          settings.video_format === f.value ? 'text-[#2D2A26]' : 'text-[#8A8778]'
                         }`}>
                           {f.label}
                         </div>
-                        <div className="text-[11px] text-[#444] font-mono mt-0.5">{f.sub}</div>
+                        <div className="text-[11px] text-[#A6A395] font-mono mt-0.5">{f.sub}</div>
                       </div>
                     </label>
                   ))}
@@ -352,11 +352,11 @@ export default function SettingsPage() {
           >
             <div className="space-y-4">
               <div>
-                <label className="block text-xs font-medium text-[#888880] mb-1.5">
+                <label className="block text-xs font-medium text-[#8A8778] mb-1.5">
                   Email address
                 </label>
-                <div className="flex items-center gap-3 bg-[#1A1A1A] border border-[#2A2A2A] rounded-xl px-4 py-3">
-                  <span className="text-sm text-[#888880] flex-1 font-mono">{userEmail || '—'}</span>
+                <div className="flex items-center gap-3 bg-[#FFFFFF] border border-[#DEDBCF] rounded-xl px-4 py-3">
+                  <span className="text-sm text-[#8A8778] flex-1 font-mono">{userEmail || '—'}</span>
                   <span className="text-[10px] text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded-md font-medium">
                     verified
                   </span>
@@ -368,7 +368,7 @@ export default function SettingsPage() {
                   href="https://supabase.com"
                   target="_blank"
                   rel="noreferrer"
-                  className="flex items-center gap-1.5 text-xs text-[#888880] hover:text-[#F59E0B] transition-colors"
+                  className="flex items-center gap-1.5 text-xs text-[#8A8778] hover:text-[#BD5B39] transition-colors"
                 >
                   <ExternalLink size={12} /> Manage account
                 </a>
@@ -384,12 +384,12 @@ export default function SettingsPage() {
           >
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
-                <div className="w-2 h-2 rounded-full bg-[#333]" />
-                <span className="text-sm text-[#888880]">No channel connected</span>
+                <div className="w-2 h-2 rounded-full bg-[#DEDBCF]" />
+                <span className="text-sm text-[#8A8778]">No channel connected</span>
               </div>
               <a
                 href="/api/auth/youtube"
-                className="flex items-center gap-2 bg-[#1C1C1C] border border-[#2A2A2A] rounded-xl px-4 py-2.5 text-sm font-medium text-[#F0EDE8] hover:border-[#3A3A3A] hover:bg-[#222] transition-colors"
+                className="flex items-center gap-2 bg-[#EDEBE3] border border-[#DEDBCF] rounded-xl px-4 py-2.5 text-sm font-medium text-[#2D2A26] hover:border-[#C9C6B8] hover:bg-[#DEDBCF] transition-colors"
               >
                 <ExternalLink size={13} /> Connect YouTube
               </a>

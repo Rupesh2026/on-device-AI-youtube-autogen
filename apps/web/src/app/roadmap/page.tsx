@@ -31,8 +31,8 @@ interface Roadmap {
 // ─── Status badge ─────────────────────────────────────────────────────
 
 const STATUS_STYLES: Record<string, string> = {
-  pending:    'text-[#555] bg-[#1C1C1C] border-[#2A2A2A]',
-  generating: 'text-[#F59E0B] bg-[#F59E0B]/10 border-[#F59E0B]/25',
+  pending:    'text-[#8A8778] bg-[#EDEBE3] border-[#DEDBCF]',
+  generating: 'text-[#BD5B39] bg-[#BD5B39]/10 border-[#BD5B39]/25',
   done:       'text-emerald-400 bg-emerald-500/10 border-emerald-500/20',
   failed:     'text-red-400 bg-red-500/10 border-red-500/20',
 };
@@ -63,27 +63,27 @@ function DayCard({
       onClick={onClick}
       className={`w-full text-left p-3.5 rounded-xl border transition-all ${
         selected
-          ? 'border-[#F59E0B]/40 bg-[#1C1810]'
-          : 'border-[#222] bg-[#141414] hover:border-[#333] hover:bg-[#1A1A1A]'
+          ? 'border-[#BD5B39]/40 bg-[#FBEEE6]'
+          : 'border-[#DEDBCF] bg-[#FFFFFF] hover:border-[#DEDBCF] hover:bg-[#FFFFFF]'
       }`}
     >
       <div className="flex items-center justify-between mb-2">
-        <span className="text-[10px] font-mono text-[#444]">Day {item.day}</span>
+        <span className="text-[10px] font-mono text-[#A6A395]">Day {item.day}</span>
         <StatusBadge status={item.status} />
       </div>
 
       {hasContent ? (
         <>
-          <p className="text-[11px] font-semibold text-[#F0EDE8] leading-snug line-clamp-2 mb-1.5">
+          <p className="text-[11px] font-semibold text-[#2D2A26] leading-snug line-clamp-2 mb-1.5">
             {item.hook}
           </p>
-          <p className="text-[10px] text-[#555] line-clamp-1">{item.angle}</p>
+          <p className="text-[10px] text-[#8A8778] line-clamp-1">{item.angle}</p>
         </>
       ) : (
         <div className="space-y-1.5 mt-1">
-          <div className="h-2 bg-[#1C1C1C] rounded w-full animate-pulse" />
-          <div className="h-2 bg-[#1C1C1C] rounded w-4/5 animate-pulse" />
-          <div className="h-2 bg-[#1C1C1C] rounded w-3/5 animate-pulse" />
+          <div className="h-2 bg-[#EDEBE3] rounded w-full animate-pulse" />
+          <div className="h-2 bg-[#EDEBE3] rounded w-4/5 animate-pulse" />
+          <div className="h-2 bg-[#EDEBE3] rounded w-3/5 animate-pulse" />
         </div>
       )}
     </button>
@@ -142,20 +142,20 @@ function DetailPanel({
       />
 
       {/* Panel */}
-      <div className={`fixed right-0 inset-y-0 z-50 w-[420px] bg-[#141414] border-l border-[#222] flex flex-col transition-transform duration-300 ${
+      <div className={`fixed right-0 inset-y-0 z-50 w-[420px] bg-[#FFFFFF] border-l border-[#DEDBCF] flex flex-col transition-transform duration-300 ${
         item ? 'translate-x-0' : 'translate-x-full'
       }`}>
         {item && (
           <>
             {/* Panel header */}
-            <div className="flex items-center justify-between px-6 py-5 border-b border-[#222]">
+            <div className="flex items-center justify-between px-6 py-5 border-b border-[#DEDBCF]">
               <div>
-                <p className="text-xs font-mono text-[#444] mb-0.5">Day {item.day}</p>
+                <p className="text-xs font-mono text-[#A6A395] mb-0.5">Day {item.day}</p>
                 <StatusBadge status={item.status} />
               </div>
               <button
                 onClick={onClose}
-                className="w-8 h-8 rounded-lg flex items-center justify-center text-[#555] hover:text-[#F0EDE8] hover:bg-[#1C1C1C] transition-colors"
+                className="w-8 h-8 rounded-lg flex items-center justify-center text-[#8A8778] hover:text-[#2D2A26] hover:bg-[#EDEBE3] transition-colors"
               >
                 <X size={15} />
               </button>
@@ -166,30 +166,30 @@ function DetailPanel({
               {item.hook ? (
                 <>
                   <div>
-                    <p className="text-[10px] font-medium text-[#444] uppercase tracking-widest mb-2">Hook</p>
-                    <p className="text-sm font-semibold text-[#F0EDE8] leading-relaxed">{item.hook}</p>
+                    <p className="text-[10px] font-medium text-[#A6A395] uppercase tracking-widest mb-2">Hook</p>
+                    <p className="text-sm font-semibold text-[#2D2A26] leading-relaxed">{item.hook}</p>
                   </div>
 
                   {item.angle && (
                     <div>
-                      <p className="text-[10px] font-medium text-[#444] uppercase tracking-widest mb-2">Angle</p>
-                      <p className="text-sm text-[#888880] leading-relaxed">{item.angle}</p>
+                      <p className="text-[10px] font-medium text-[#A6A395] uppercase tracking-widest mb-2">Angle</p>
+                      <p className="text-sm text-[#8A8778] leading-relaxed">{item.angle}</p>
                     </div>
                   )}
 
                   {item.cta && (
                     <div>
-                      <p className="text-[10px] font-medium text-[#444] uppercase tracking-widest mb-2">
+                      <p className="text-[10px] font-medium text-[#A6A395] uppercase tracking-widest mb-2">
                         Call to Action
                       </p>
-                      <p className="text-sm text-[#888880] leading-relaxed">{item.cta}</p>
+                      <p className="text-sm text-[#8A8778] leading-relaxed">{item.cta}</p>
                     </div>
                   )}
                 </>
               ) : (
                 <div className="flex flex-col items-center justify-center h-40 text-center">
-                  <Loader2 size={20} className="text-[#333] animate-spin mb-3" />
-                  <p className="text-sm text-[#555]">Content is being generated…</p>
+                  <Loader2 size={20} className="text-[#DEDBCF] animate-spin mb-3" />
+                  <p className="text-sm text-[#8A8778]">Content is being generated…</p>
                 </div>
               )}
 
@@ -202,20 +202,20 @@ function DetailPanel({
             </div>
 
             {/* Panel footer */}
-            <div className="px-6 py-5 border-t border-[#222] space-y-4">
+            <div className="px-6 py-5 border-t border-[#DEDBCF] space-y-4">
               {item.status === 'done' ? (
                 <div className="flex items-center gap-2 text-sm text-emerald-400">
                   <CheckCircle2 size={15} /> Video generated
                 </div>
               ) : item.status === 'generating' ? (
-                <div className="flex items-center gap-2 text-sm text-[#F59E0B]">
+                <div className="flex items-center gap-2 text-sm text-[#BD5B39]">
                   <Loader2 size={14} className="animate-spin" /> Pipeline running…
                 </div>
               ) : (
                 <>
                   {/* Duration picker */}
                   <div>
-                    <p className="text-[10px] font-medium text-[#444] uppercase tracking-widest mb-2">Video length</p>
+                    <p className="text-[10px] font-medium text-[#A6A395] uppercase tracking-widest mb-2">Video length</p>
                     <div className="flex gap-1.5 flex-wrap">
                       {[1, 2, 3, 6, 10].map((m) => (
                         <button
@@ -223,8 +223,8 @@ function DetailPanel({
                           onClick={() => setDurationMinutes(m)}
                           className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
                             durationMinutes === m
-                              ? 'bg-[#F59E0B]/15 border-[#F59E0B]/50 text-[#F59E0B]'
-                              : 'bg-[#1A1A1A] border-[#2A2A2A] text-[#666] hover:border-[#3A3A3A] hover:text-[#999]'
+                              ? 'bg-[#BD5B39]/15 border-[#BD5B39]/50 text-[#BD5B39]'
+                              : 'bg-[#FFFFFF] border-[#DEDBCF] text-[#8A8778] hover:border-[#C9C6B8] hover:text-[#A6A395]'
                           }`}
                         >
                           {m} min
@@ -236,7 +236,7 @@ function DetailPanel({
                   <button
                     onClick={handleGenerate}
                     disabled={launching || !item.hook}
-                    className="w-full flex items-center justify-center gap-2 bg-[#F59E0B] text-[#0B0B0B] px-5 py-3 rounded-xl text-sm font-semibold hover:bg-[#FBBF24] disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                    className="w-full flex items-center justify-center gap-2 bg-[#BD5B39] text-[#F5F4EF] px-5 py-3 rounded-xl text-sm font-semibold hover:bg-[#D97757] disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
                   >
                     {launching ? (
                       <><Loader2 size={14} className="animate-spin" /> Starting…</>
@@ -268,11 +268,11 @@ function EmptyState({
   return (
     <div className="flex flex-col items-center justify-center h-[60vh]">
       <div className="w-full max-w-sm text-center">
-        <div className="w-16 h-16 bg-[#1C1C1C] rounded-2xl flex items-center justify-center mb-5 mx-auto">
-          <CalendarDays size={24} className="text-[#444]" />
+        <div className="w-16 h-16 bg-[#EDEBE3] rounded-2xl flex items-center justify-center mb-5 mx-auto">
+          <CalendarDays size={24} className="text-[#A6A395]" />
         </div>
-        <h2 className="font-display font-bold text-[#F0EDE8] text-lg mb-2">No roadmap yet</h2>
-        <p className="text-sm text-[#888880] mb-6">
+        <h2 className="font-display font-bold text-[#2D2A26] text-lg mb-2">No roadmap yet</h2>
+        <p className="text-sm text-[#8A8778] mb-6">
           Generate your 30-day content calendar. The AI creates a unique hook and angle for every day.
         </p>
 
@@ -281,7 +281,7 @@ function EmptyState({
           value={topicValue}
           onChange={(e) => onTopicChange(e.target.value)}
           placeholder="Content topic, e.g. AI productivity…"
-          className="w-full bg-[#1A1A1A] border border-[#2A2A2A] rounded-xl px-4 py-3 text-sm text-[#F0EDE8] placeholder-[#444] outline-none focus:border-[#F59E0B]/50 focus:ring-1 focus:ring-[#F59E0B]/20 transition-all mb-3"
+          className="w-full bg-[#FFFFFF] border border-[#DEDBCF] rounded-xl px-4 py-3 text-sm text-[#2D2A26] placeholder-[#A6A395] outline-none focus:border-[#BD5B39]/50 focus:ring-1 focus:ring-[#BD5B39]/20 transition-all mb-3"
         />
 
         {error && (
@@ -294,7 +294,7 @@ function EmptyState({
         <button
           onClick={onGenerate}
           disabled={generating || !topicValue.trim()}
-          className="w-full flex items-center justify-center gap-2 bg-[#F59E0B] text-[#0B0B0B] px-6 py-3 rounded-xl text-sm font-semibold hover:bg-[#FBBF24] disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+          className="w-full flex items-center justify-center gap-2 bg-[#BD5B39] text-[#F5F4EF] px-6 py-3 rounded-xl text-sm font-semibold hover:bg-[#D97757] disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
         >
           {generating ? (
             <><Loader2 size={14} className="animate-spin" /> Starting…</>
@@ -303,7 +303,7 @@ function EmptyState({
           )}
         </button>
 
-        <p className="text-[11px] text-[#333] mt-4">
+        <p className="text-[11px] text-[#DEDBCF] mt-4">
           Requires the worker + Ollama to be running locally.
         </p>
       </div>
@@ -528,26 +528,26 @@ export default function RoadmapPage() {
 
   if (loadingPage) {
     return (
-      <div className="flex min-h-screen bg-[#0B0B0B] font-sans">
+      <div className="flex min-h-screen bg-[#F5F4EF] font-sans">
         <Sidebar />
         <main className="ml-56 flex-1 flex items-center justify-center">
-          <Loader2 size={22} className="text-[#444] animate-spin" />
+          <Loader2 size={22} className="text-[#A6A395] animate-spin" />
         </main>
       </div>
     );
   }
 
   return (
-    <div className="flex min-h-screen bg-[#0B0B0B] font-sans">
+    <div className="flex min-h-screen bg-[#F5F4EF] font-sans">
       <Sidebar />
 
       <main className="ml-56 flex-1 min-h-screen flex flex-col">
         {/* Header */}
-        <header className="sticky top-0 z-30 bg-[#0B0B0B]/90 backdrop-blur-md border-b border-[#222] px-8 py-4 flex items-center justify-between">
+        <header className="sticky top-0 z-30 bg-[#F5F4EF]/90 backdrop-blur-md border-b border-[#DEDBCF] px-8 py-4 flex items-center justify-between">
           <div>
-            <h1 className="font-display font-bold text-[#F0EDE8] text-base">30-Day Roadmap</h1>
+            <h1 className="font-display font-bold text-[#2D2A26] text-base">30-Day Roadmap</h1>
             {roadmap && (
-              <p className="text-xs text-[#888880] mt-0.5 truncate max-w-xs">
+              <p className="text-xs text-[#8A8778] mt-0.5 truncate max-w-xs">
                 {roadmap.topic}
               </p>
             )}
@@ -556,18 +556,18 @@ export default function RoadmapPage() {
           {roadmap && (
             <div className="flex items-center gap-4">
               {/* Progress summary */}
-              <div className="hidden md:flex items-center gap-3 text-xs text-[#555]">
+              <div className="hidden md:flex items-center gap-3 text-xs text-[#8A8778]">
                 {generatingRoadmap ? (
                   <>
-                    <Loader2 size={11} className="text-[#F59E0B] animate-spin" />
-                    <span className="text-[#F59E0B] font-medium">{items.length}</span>
+                    <Loader2 size={11} className="text-[#BD5B39] animate-spin" />
+                    <span className="text-[#BD5B39] font-medium">{items.length}</span>
                     <span>/ 30 days generated…</span>
                   </>
                 ) : (
                   <>
                     <span className="text-emerald-400 font-medium">{doneCount}</span> done
                     {generatingCount > 0 && (
-                      <><span className="text-[#F59E0B] font-medium">{generatingCount}</span> running</>
+                      <><span className="text-[#BD5B39] font-medium">{generatingCount}</span> running</>
                     )}
                     <span>/ 30</span>
                   </>
@@ -577,7 +577,7 @@ export default function RoadmapPage() {
               <button
                 onClick={handleGenerateRoadmap}
                 disabled={generatingRoadmap}
-                className="flex items-center gap-2 bg-[#1C1C1C] border border-[#2A2A2A] rounded-xl px-4 py-2 text-sm font-medium text-[#888880] hover:text-[#F0EDE8] hover:border-[#3A3A3A] disabled:opacity-40 transition-colors"
+                className="flex items-center gap-2 bg-[#EDEBE3] border border-[#DEDBCF] rounded-xl px-4 py-2 text-sm font-medium text-[#8A8778] hover:text-[#2D2A26] hover:border-[#C9C6B8] disabled:opacity-40 transition-colors"
               >
                 <RefreshCw size={13} className={generatingRoadmap ? 'animate-spin' : ''} />
                 Regenerate
@@ -605,10 +605,10 @@ export default function RoadmapPage() {
                     <div className="w-14 h-14 bg-red-500/10 rounded-2xl flex items-center justify-center mb-5 mx-auto">
                       <AlertCircle size={22} className="text-red-400" />
                     </div>
-                    <h2 className="font-display font-bold text-[#F0EDE8] text-lg mb-2">
+                    <h2 className="font-display font-bold text-[#2D2A26] text-lg mb-2">
                       Generation incomplete
                     </h2>
-                    <p className="text-sm text-[#888880] mb-6">
+                    <p className="text-sm text-[#8A8778] mb-6">
                       The roadmap was started but Ollama didn't finish. Make sure Ollama is running, then try again.
                     </p>
                     <input
@@ -616,7 +616,7 @@ export default function RoadmapPage() {
                       value={topicInput}
                       onChange={(e) => setTopicInput(e.target.value)}
                       placeholder={roadmap?.topic ?? 'Content topic…'}
-                      className="w-full bg-[#1A1A1A] border border-[#2A2A2A] rounded-xl px-4 py-3 text-sm text-[#F0EDE8] placeholder-[#444] outline-none focus:border-[#F59E0B]/50 focus:ring-1 focus:ring-[#F59E0B]/20 transition-all mb-3"
+                      className="w-full bg-[#FFFFFF] border border-[#DEDBCF] rounded-xl px-4 py-3 text-sm text-[#2D2A26] placeholder-[#A6A395] outline-none focus:border-[#BD5B39]/50 focus:ring-1 focus:ring-[#BD5B39]/20 transition-all mb-3"
                     />
                     {generateError && (
                       <div className="flex items-start gap-2 bg-red-500/10 border border-red-500/20 rounded-xl px-4 py-3 mb-3 text-left">
@@ -627,7 +627,7 @@ export default function RoadmapPage() {
                     <button
                       onClick={handleGenerateRoadmap}
                       disabled={generatingRoadmap}
-                      className="w-full flex items-center justify-center gap-2 bg-[#F59E0B] text-[#0B0B0B] px-6 py-3 rounded-xl text-sm font-semibold hover:bg-[#FBBF24] disabled:opacity-40 transition-colors"
+                      className="w-full flex items-center justify-center gap-2 bg-[#BD5B39] text-[#F5F4EF] px-6 py-3 rounded-xl text-sm font-semibold hover:bg-[#D97757] disabled:opacity-40 transition-colors"
                     >
                       {generatingRoadmap
                         ? <><Loader2 size={14} className="animate-spin" /> Generating…</>
@@ -657,15 +657,15 @@ export default function RoadmapPage() {
                       />
                     ) : (
                       // Skeleton placeholder while this day is being generated
-                      <div key={idx} className="p-3.5 rounded-xl border border-[#1C1C1C] bg-[#141414]">
+                      <div key={idx} className="p-3.5 rounded-xl border border-[#EDEBE3] bg-[#FFFFFF]">
                         <div className="flex items-center justify-between mb-2">
-                          <span className="text-[10px] font-mono text-[#333]">Day {idx + 1}</span>
-                          <div className="h-3.5 bg-[#1C1C1C] rounded w-12 animate-pulse" />
+                          <span className="text-[10px] font-mono text-[#DEDBCF]">Day {idx + 1}</span>
+                          <div className="h-3.5 bg-[#EDEBE3] rounded w-12 animate-pulse" />
                         </div>
                         <div className="space-y-1.5">
-                          <div className="h-2 bg-[#1C1C1C] rounded w-full animate-pulse" />
-                          <div className="h-2 bg-[#1C1C1C] rounded w-4/5 animate-pulse" />
-                          <div className="h-2 bg-[#1C1C1C] rounded w-3/5 animate-pulse" />
+                          <div className="h-2 bg-[#EDEBE3] rounded w-full animate-pulse" />
+                          <div className="h-2 bg-[#EDEBE3] rounded w-4/5 animate-pulse" />
+                          <div className="h-2 bg-[#EDEBE3] rounded w-3/5 animate-pulse" />
                         </div>
                       </div>
                     )
@@ -673,15 +673,15 @@ export default function RoadmapPage() {
                 ) : (
                   // No items from DB yet — show 30 skeletons
                   Array.from({ length: 30 }, (_, i) => (
-                    <div key={i} className="p-3.5 rounded-xl border border-[#1C1C1C] bg-[#141414]">
+                    <div key={i} className="p-3.5 rounded-xl border border-[#EDEBE3] bg-[#FFFFFF]">
                       <div className="flex items-center justify-between mb-2">
-                        <span className="text-[10px] font-mono text-[#333]">Day {i + 1}</span>
-                        <div className="h-3.5 bg-[#1C1C1C] rounded w-12 animate-pulse" />
+                        <span className="text-[10px] font-mono text-[#DEDBCF]">Day {i + 1}</span>
+                        <div className="h-3.5 bg-[#EDEBE3] rounded w-12 animate-pulse" />
                       </div>
                       <div className="space-y-1.5">
-                        <div className="h-2 bg-[#1C1C1C] rounded w-full animate-pulse" />
-                        <div className="h-2 bg-[#1C1C1C] rounded w-4/5 animate-pulse" />
-                        <div className="h-2 bg-[#1C1C1C] rounded w-3/5 animate-pulse" />
+                        <div className="h-2 bg-[#EDEBE3] rounded w-full animate-pulse" />
+                        <div className="h-2 bg-[#EDEBE3] rounded w-4/5 animate-pulse" />
+                        <div className="h-2 bg-[#EDEBE3] rounded w-3/5 animate-pulse" />
                       </div>
                     </div>
                   ))

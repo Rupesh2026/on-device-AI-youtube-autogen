@@ -223,7 +223,18 @@ const worker = new Worker(
   },
   {
     connection: redis,
-    concurrency: 2,
+    // Was 2. Dropped to 1 after reproducing live: two jobs both landing on
+    // the scripting stage at once sent concurrent requests to the single
+    // local Ollama instance -- one got a clean "fetch failed" and retried
+    // itself to death, the other hung indefinitely (stream never got a
+    // close/error event from the broken connection, no timeout to save it).
+    // This box also runs Whisper/Kokoro/Chatterbox/Ollama all as single
+    // local service instances with no request queuing of their own, plus
+    // real memory pressure (see keep_alive fix in jobs/script.ts) -- two
+    // full pipelines at once is a resource-contention problem across
+    // every stage, not just scripting. Revisit only if this ever runs on
+    // hardware with real GPU headroom and more RAM.
+    concurrency: 1,
     limiter: { max: 10, duration: 60_000 },
     // BullMQ's default lockDuration (30s) assumes lock renewal (which fires
     // on its own timer, independent of job progress) never lags behind by

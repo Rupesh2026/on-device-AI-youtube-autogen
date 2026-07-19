@@ -220,6 +220,17 @@ async function runOllamaAttempt<T>(prompt: string, maxTokens: number, parse: (ra
     prompt,
     format:  'json',
     stream:  true,
+    // Ollama defaults to keeping a model resident in memory indefinitely
+    // after the last request. gemma4:e2b's runner (llama-server) holds
+    // ~1.6GB even once scripting is done, which then competes with every
+    // later pipeline stage (broll download, ffprobe, Whisper captions,
+    // ffmpeg assembly) on memory-constrained machines -- reproduced live:
+    // ffprobe's spawn started failing consistently (not just transiently)
+    // once the model was sitting loaded through the captions stage on a
+    // system already at ~97% memory used. 2m covers back-to-back act calls
+    // in long-form generation without reload thrashing, while still
+    // freeing the model well before broll/captions run.
+    keep_alive: '2m',
     options: {
       temperature: 0.7,
       num_predict: maxTokens,

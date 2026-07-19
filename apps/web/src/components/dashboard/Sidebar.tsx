@@ -31,12 +31,12 @@ export default function Sidebar() {
   }
 
   return (
-    <aside className="fixed inset-y-0 left-0 w-56 bg-[#111111] border-r border-[#222] flex flex-col z-40">
-      <div className="px-5 py-5 border-b border-[#222] flex items-center gap-3 flex-shrink-0">
-        <div className="w-8 h-8 bg-[#F59E0B] rounded-lg flex items-center justify-center font-display font-bold text-[#0B0B0B] text-sm tracking-tight">
+    <aside className="fixed inset-y-0 left-0 w-56 bg-[#F5F4EF] border-r border-[#DEDBCF] flex flex-col z-40">
+      <div className="px-5 py-5 border-b border-[#DEDBCF] flex items-center gap-3 flex-shrink-0">
+        <div className="w-8 h-8 bg-[#BD5B39] rounded-lg flex items-center justify-center font-display font-bold text-[#F5F4EF] text-sm tracking-tight">
           RF
         </div>
-        <span className="font-display font-bold text-[#F0EDE8] text-sm tracking-tight">ReelForge</span>
+        <span className="font-display font-bold text-[#2D2A26] text-sm tracking-tight">ReelForge</span>
       </div>
 
       <nav className="flex-1 px-3 py-4 space-y-0.5 overflow-y-auto">
@@ -48,8 +48,8 @@ export default function Sidebar() {
               href={href}
               className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
                 active
-                  ? "bg-[#1C1810] text-[#F59E0B]"
-                  : "text-[#888880] hover:text-[#F0EDE8] hover:bg-[#1A1A1A]"
+                  ? "bg-[#FBEEE6] text-[#BD5B39]"
+                  : "text-[#8A8778] hover:text-[#2D2A26] hover:bg-[#FFFFFF]"
               }`}
             >
               <Icon size={16} />
@@ -59,26 +59,26 @@ export default function Sidebar() {
         })}
       </nav>
 
-      <div className="px-3 py-4 border-t border-[#222] space-y-0.5 flex-shrink-0">
+      <div className="px-3 py-4 border-t border-[#DEDBCF] space-y-0.5 flex-shrink-0">
         <Link
           href="/settings"
           className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
             pathname.startsWith("/settings")
-              ? "bg-[#1C1810] text-[#F59E0B]"
-              : "text-[#888880] hover:text-[#F0EDE8] hover:bg-[#1A1A1A]"
+              ? "bg-[#FBEEE6] text-[#BD5B39]"
+              : "text-[#8A8778] hover:text-[#2D2A26] hover:bg-[#FFFFFF]"
           }`}
         >
           <Settings size={16} /> Settings
         </Link>
         <Link
           href="#"
-          className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-[#888880] hover:text-[#F0EDE8] hover:bg-[#1A1A1A] transition-colors"
+          className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-[#8A8778] hover:text-[#2D2A26] hover:bg-[#FFFFFF] transition-colors"
         >
           <HelpCircle size={16} /> Help
         </Link>
         <button
           onClick={handleSignOut}
-          className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-[#888880] hover:text-red-400 hover:bg-red-500/10 transition-colors"
+          className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-[#8A8778] hover:text-red-400 hover:bg-red-500/10 transition-colors"
         >
           <LogOut size={16} /> Sign out
         </button>

@@ -11,12 +11,12 @@ const LANG_FLAGS: Record<string, string> = {
 
 function StatCard({ icon: Icon, label, value }: { icon: React.ElementType; label: string; value: number | string }) {
   return (
-    <div className="bg-[#141414] border border-[#222] rounded-xl p-5">
+    <div className="bg-[#FFFFFF] border border-[#DEDBCF] rounded-xl p-5">
       <div className="flex items-center gap-2 mb-3">
-        <Icon size={16} className="text-[#F59E0B]" />
-        <span className="text-xs text-[#888880] uppercase tracking-wide">{label}</span>
+        <Icon size={16} className="text-[#BD5B39]" />
+        <span className="text-xs text-[#8A8778] uppercase tracking-wide">{label}</span>
       </div>
-      <span className="font-display text-3xl font-bold text-[#F0EDE8]">{value}</span>
+      <span className="font-display text-3xl font-bold text-[#2D2A26]">{value}</span>
     </div>
   );
 }
@@ -69,18 +69,18 @@ export default function AnalyticsPage() {
   const maxCount = Math.max(1, ...Object.values(days30));
 
   return (
-    <div className="flex h-screen bg-[#0B0B0B] overflow-hidden">
+    <div className="flex h-screen bg-[#F5F4EF] overflow-hidden">
       <Sidebar />
       <main className="flex-1 ml-56 overflow-y-auto">
         <div className="max-w-4xl mx-auto px-8 py-8">
           <div className="mb-8">
-            <h1 className="font-display text-2xl font-bold text-[#F0EDE8]">Analytics</h1>
-            <p className="text-[#888880] text-sm mt-1">Track your content output and publishing performance.</p>
+            <h1 className="font-display text-2xl font-bold text-[#2D2A26]">Analytics</h1>
+            <p className="text-[#8A8778] text-sm mt-1">Track your content output and publishing performance.</p>
           </div>
 
           {loading ? (
             <div className="flex items-center justify-center py-20">
-              <Loader2 size={24} className="animate-spin text-[#888880]" />
+              <Loader2 size={24} className="animate-spin text-[#8A8778]" />
             </div>
           ) : (
             <>
@@ -92,23 +92,23 @@ export default function AnalyticsPage() {
               </div>
 
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                <div className="bg-[#141414] border border-[#222] rounded-xl p-5">
-                  <h2 className="font-display text-sm font-semibold text-[#F0EDE8] mb-4">Content by Language</h2>
+                <div className="bg-[#FFFFFF] border border-[#DEDBCF] rounded-xl p-5">
+                  <h2 className="font-display text-sm font-semibold text-[#2D2A26] mb-4">Content by Language</h2>
                   {langEntries.length === 0 ? (
-                    <p className="text-[#888880] text-sm">No data yet.</p>
+                    <p className="text-[#8A8778] text-sm">No data yet.</p>
                   ) : (
                     <div className="space-y-3">
                       {langEntries.map(([lang, count]) => (
                         <div key={lang}>
                           <div className="flex items-center justify-between mb-1">
-                            <span className="text-xs text-[#F0EDE8]">
+                            <span className="text-xs text-[#2D2A26]">
                               {LANG_FLAGS[lang] ?? '🌐'} {lang.toUpperCase()}
                             </span>
-                            <span className="text-xs text-[#888880]">{count}</span>
+                            <span className="text-xs text-[#8A8778]">{count}</span>
                           </div>
-                          <div className="h-1.5 bg-[#1A1A1A] rounded-full overflow-hidden">
+                          <div className="h-1.5 bg-[#FFFFFF] rounded-full overflow-hidden">
                             <div
-                              className="h-full bg-[#F59E0B] rounded-full transition-all"
+                              className="h-full bg-[#BD5B39] rounded-full transition-all"
                               style={{ width: `${(count / totalVideos) * 100}%` }}
                             />
                           </div>
@@ -118,8 +118,8 @@ export default function AnalyticsPage() {
                   )}
                 </div>
 
-                <div className="bg-[#141414] border border-[#222] rounded-xl p-5">
-                  <h2 className="font-display text-sm font-semibold text-[#F0EDE8] mb-4">
+                <div className="bg-[#FFFFFF] border border-[#DEDBCF] rounded-xl p-5">
+                  <h2 className="font-display text-sm font-semibold text-[#2D2A26] mb-4">
                     Videos Generated — Last 30 Days
                   </h2>
                   <div className="flex items-end gap-0.5 h-24">
@@ -127,7 +127,7 @@ export default function AnalyticsPage() {
                       <div
                         key={date}
                         title={`${date}: ${count} video${count !== 1 ? 's' : ''}`}
-                        className="flex-1 bg-[#F59E0B]/20 hover:bg-[#F59E0B]/60 rounded-sm transition-colors cursor-default"
+                        className="flex-1 bg-[#BD5B39]/20 hover:bg-[#BD5B39]/60 rounded-sm transition-colors cursor-default"
                         style={{
                           height: `${(count / maxCount) * 100}%`,
                           minHeight: count > 0 ? '4px' : '2px',
@@ -135,7 +135,7 @@ export default function AnalyticsPage() {
                       />
                     ))}
                   </div>
-                  <div className="flex justify-between mt-2 text-xs text-[#444]">
+                  <div className="flex justify-between mt-2 text-xs text-[#A6A395]">
                     <span>{dayEntries[0]?.[0]?.slice(5)}</span>
                     <span>Today</span>
                   </div>

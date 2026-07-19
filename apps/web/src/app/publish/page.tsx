@@ -96,13 +96,13 @@ export default function PublishPage() {
   }
 
   return (
-    <div className="flex h-screen bg-[#0B0B0B] overflow-hidden">
+    <div className="flex h-screen bg-[#F5F4EF] overflow-hidden">
       <Sidebar />
       <main className="flex-1 ml-56 overflow-y-auto">
         <div className="max-w-4xl mx-auto px-8 py-8">
           <div className="mb-6">
-            <h1 className="font-display text-2xl font-bold text-[#F0EDE8]">Publish</h1>
-            <p className="text-[#888880] text-sm mt-1">Upload your completed videos to YouTube.</p>
+            <h1 className="font-display text-2xl font-bold text-[#2D2A26]">Publish</h1>
+            <p className="text-[#8A8778] text-sm mt-1">Upload your completed videos to YouTube.</p>
           </div>
 
           {!loading && (
@@ -136,25 +136,25 @@ export default function PublishPage() {
 
           {loading ? (
             <div className="flex items-center justify-center py-20">
-              <Loader2 size={24} className="animate-spin text-[#888880]" />
+              <Loader2 size={24} className="animate-spin text-[#8A8778]" />
             </div>
           ) : jobs.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-20 text-center">
-              <Upload size={40} className="text-[#333] mb-4" />
-              <p className="text-[#888880] text-sm">
+              <Upload size={40} className="text-[#DEDBCF] mb-4" />
+              <p className="text-[#8A8778] text-sm">
                 No completed videos yet. Generate one from the Dashboard.
               </p>
             </div>
           ) : (
-            <div className="bg-[#141414] border border-[#222] rounded-xl overflow-hidden">
+            <div className="bg-[#FFFFFF] border border-[#DEDBCF] rounded-xl overflow-hidden">
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="border-b border-[#1A1A1A]">
-                    <th className="text-left px-5 py-3 text-xs text-[#888880] font-medium uppercase tracking-wide">Title</th>
-                    <th className="text-left px-4 py-3 text-xs text-[#888880] font-medium uppercase tracking-wide">Duration</th>
-                    <th className="text-left px-4 py-3 text-xs text-[#888880] font-medium uppercase tracking-wide">Language</th>
-                    <th className="text-left px-4 py-3 text-xs text-[#888880] font-medium uppercase tracking-wide">Status</th>
-                    <th className="text-right px-5 py-3 text-xs text-[#888880] font-medium uppercase tracking-wide">Action</th>
+                  <tr className="border-b border-[#FFFFFF]">
+                    <th className="text-left px-5 py-3 text-xs text-[#8A8778] font-medium uppercase tracking-wide">Title</th>
+                    <th className="text-left px-4 py-3 text-xs text-[#8A8778] font-medium uppercase tracking-wide">Duration</th>
+                    <th className="text-left px-4 py-3 text-xs text-[#8A8778] font-medium uppercase tracking-wide">Language</th>
+                    <th className="text-left px-4 py-3 text-xs text-[#8A8778] font-medium uppercase tracking-wide">Status</th>
+                    <th className="text-right px-5 py-3 text-xs text-[#8A8778] font-medium uppercase tracking-wide">Action</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -165,11 +165,11 @@ export default function PublishPage() {
                     const isLoading = publishing[job.id];
 
                     return (
-                      <tr key={job.id} className="border-b border-[#1A1A1A] last:border-0 hover:bg-[#1A1A1A]/50">
-                        <td className="px-5 py-3 text-[#F0EDE8] max-w-xs truncate">{title}</td>
-                        <td className="px-4 py-3 text-[#888880]">{job.duration_minutes}m</td>
+                      <tr key={job.id} className="border-b border-[#FFFFFF] last:border-0 hover:bg-[#FFFFFF]/50">
+                        <td className="px-5 py-3 text-[#2D2A26] max-w-xs truncate">{title}</td>
+                        <td className="px-4 py-3 text-[#8A8778]">{job.duration_minutes}m</td>
                         <td className="px-4 py-3">
-                          <span className="text-xs bg-[#1C1810] text-[#F59E0B] px-2 py-0.5 rounded font-mono">
+                          <span className="text-xs bg-[#FBEEE6] text-[#BD5B39] px-2 py-0.5 rounded font-mono">
                             {LANG_FLAGS[job.language] ?? ''} {job.language?.toUpperCase()}
                           </span>
                         </td>
@@ -188,14 +188,14 @@ export default function PublishPage() {
                               <CheckCircle2 size={12} /> Published <ExternalLink size={10} />
                             </a>
                           ) : (
-                            <span className="text-xs text-[#888880]">Local</span>
+                            <span className="text-xs text-[#8A8778]">Local</span>
                           )}
                         </td>
                         <td className="px-5 py-3 text-right">
                           <button
                             onClick={() => handlePublish(job.id)}
                             disabled={isYtPublished || isQueued || !ytAccount || isLoading}
-                            className="px-3 py-1.5 bg-[#F59E0B] text-[#0B0B0B] text-xs font-semibold rounded-lg hover:bg-[#FBBF24] transition-colors disabled:opacity-30 disabled:cursor-not-allowed inline-flex items-center gap-1"
+                            className="px-3 py-1.5 bg-[#BD5B39] text-[#F5F4EF] text-xs font-semibold rounded-lg hover:bg-[#D97757] transition-colors disabled:opacity-30 disabled:cursor-not-allowed inline-flex items-center gap-1"
                           >
                             {isLoading
                               ? <Loader2 size={12} className="animate-spin" />

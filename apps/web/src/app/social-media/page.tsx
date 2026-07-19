@@ -54,19 +54,19 @@ export default function SocialMediaPage() {
   };
 
   return (
-    <div className="flex min-h-screen bg-[#0B0B0B]">
+    <div className="flex min-h-screen bg-[#F5F4EF]">
       <Sidebar />
       <main className="flex-1 ml-56 p-8">
         <div className="max-w-4xl mx-auto">
           <div className="mb-8">
-            <h1 className="font-display font-bold text-[#F0EDE8] text-2xl tracking-tight">Social Media</h1>
-            <p className="text-[#888880] text-sm mt-1">Connect your accounts to publish videos automatically across all platforms.</p>
+            <h1 className="font-display font-bold text-[#2D2A26] text-2xl tracking-tight">Social Media</h1>
+            <p className="text-[#8A8778] text-sm mt-1">Connect your accounts to publish videos automatically across all platforms.</p>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {/* Connection Cards */}
             <div className="space-y-4">
-              <h2 className="text-[#F0EDE8] text-sm font-medium px-1">Connect New Account</h2>
+              <h2 className="text-[#2D2A26] text-sm font-medium px-1">Connect New Account</h2>
               <div className="grid grid-cols-1 gap-3">
                 {SOCIAL_PLATFORMS.map((platform) => {
                   const isConnected = accounts.some(acc => acc.platform === platform.id);
@@ -75,15 +75,15 @@ export default function SocialMediaPage() {
                       key={platform.id} 
                       className={`flex items-center justify-between p-4 rounded-2xl border transition-all ${
                         isConnected 
-                        ? "bg-[#1C1C1C] border-[#222] opacity-60" 
-                        : "bg-[#141414] border-[#222] hover:border-[#3A3A3A] hover:bg-[#1A1A1A]"
+                        ? "bg-[#EDEBE3] border-[#DEDBCF] opacity-60" 
+                        : "bg-[#FFFFFF] border-[#DEDBCF] hover:border-[#C9C6B8] hover:bg-[#FFFFFF]"
                       }`}
                     >
                       <div className="flex items-center gap-3">
                         <div className={`p-2 rounded-lg ${platform.bgColor}`}>
                           <platform.icon size={20} className={platform.color} />
                         </div>
-                        <span className="text-sm font-medium text-[#F0EDE8]">{platform.name}</span>
+                        <span className="text-sm font-medium text-[#2D2A26]">{platform.name}</span>
                       </div>
                       
                       {isConnected ? (
@@ -93,7 +93,7 @@ export default function SocialMediaPage() {
                       ) : (
                         <button 
                           onClick={() => handleConnect(platform.id)}
-                          className="text-xs font-medium text-[#F59E0B] hover:text-[#F5C66F] transition-colors"
+                          className="text-xs font-medium text-[#BD5B39] hover:text-[#D97757] transition-colors"
                         >
                           Connect Account
                         </button>
@@ -106,24 +106,24 @@ export default function SocialMediaPage() {
 
             {/* Managed Accounts */}
             <div className="space-y-4">
-              <h2 className="text-[#F0EDE8] text-sm font-medium px-1">Linked Accounts</h2>
+              <h2 className="text-[#2D2A26] text-sm font-medium px-1">Linked Accounts</h2>
               {accounts.length === 0 ? (
-                <div className="bg-[#141414] border border-[#222] border-dashed rounded-2xl p-8 text-center">
-                  <Link2 size={32} className="mx-auto text-[#333] mb-3" />
-                  <p className="text-xs text-[#888880]">No accounts linked yet. Connect your first platform to start publishing.</p>
+                <div className="bg-[#FFFFFF] border border-[#DEDBCF] border-dashed rounded-2xl p-8 text-center">
+                  <Link2 size={32} className="mx-auto text-[#DEDBCF] mb-3" />
+                  <p className="text-xs text-[#8A8778]">No accounts linked yet. Connect your first platform to start publishing.</p>
                 </div>
               ) : (
                 <div className="space-y-3">
                   {accounts.map((acc) => (
-                    <div key={acc.id} className="bg-[#141414] border border-[#222] rounded-2xl p-4 flex items-center justify-between">
+                    <div key={acc.id} className="bg-[#FFFFFF] border border-[#DEDBCF] rounded-2xl p-4 flex items-center justify-between">
                       <div className="flex items-center gap-3">
                         {(() => {
                           const p = SOCIAL_PLATFORMS.find(x => x.id === acc.platform);
                           return p ? <p.icon size={18} className={p.color} /> : null;
                         })()}
                         <div>
-                          <p className="text-sm font-medium text-[#F0EDE8]">{acc.account_name || acc.platform}</p>
-                          <p className="text-[10px] text-[#444] font-mono">{acc.id}</p>
+                          <p className="text-sm font-medium text-[#2D2A26]">{acc.account_name || acc.platform}</p>
+                          <p className="text-[10px] text-[#A6A395] font-mono">{acc.id}</p>
                         </div>
                       </div>
                       <button className="text-xs text-red-400 hover:text-red-300 transition-colors">Disconnect</button>

@@ -40,7 +40,7 @@ function CopyButton({ text }: { text: string }) {
   return (
     <button
       onClick={copy}
-      className="flex items-center gap-1 px-2 py-1 rounded text-xs bg-[#1A1A1A] text-[#888880] hover:text-[#F0EDE8] transition-colors"
+      className="flex items-center gap-1 px-2 py-1 rounded text-xs bg-[#FFFFFF] text-[#8A8778] hover:text-[#2D2A26] transition-colors"
     >
       {copied ? <Check size={12} className="text-green-400" /> : <Copy size={12} />}
       {copied ? 'Copied' : 'Copy'}
@@ -75,13 +75,13 @@ function ScriptCard({ job }: { job: VideoJobScript }) {
   ];
 
   return (
-    <div className="bg-[#141414] border border-[#222] rounded-xl overflow-hidden">
-      <div className="px-5 py-4 flex items-start justify-between gap-3 border-b border-[#1A1A1A]">
+    <div className="bg-[#FFFFFF] border border-[#DEDBCF] rounded-xl overflow-hidden">
+      <div className="px-5 py-4 flex items-start justify-between gap-3 border-b border-[#FFFFFF]">
         <div className="flex-1 min-w-0">
-          <h3 className="text-[#F0EDE8] font-display font-semibold text-sm truncate">{title}</h3>
+          <h3 className="text-[#2D2A26] font-display font-semibold text-sm truncate">{title}</h3>
           <div className="flex items-center gap-2 mt-1">
-            <span className="text-xs text-[#888880]">{date}</span>
-            <span className="text-xs bg-[#1C1810] text-[#F59E0B] px-1.5 py-0.5 rounded font-mono uppercase">
+            <span className="text-xs text-[#8A8778]">{date}</span>
+            <span className="text-xs bg-[#FBEEE6] text-[#BD5B39] px-1.5 py-0.5 rounded font-mono uppercase">
               {LANG_FLAGS[job.language] ?? ''} {job.language}
             </span>
           </div>
@@ -95,8 +95,8 @@ function ScriptCard({ job }: { job: VideoJobScript }) {
             onClick={() => setTab(key)}
             className={`px-3 py-1 rounded-full text-xs font-medium transition-colors ${
               tab === key
-                ? 'bg-[#F59E0B] text-[#0B0B0B]'
-                : 'bg-[#1A1A1A] text-[#888880] hover:text-[#F0EDE8]'
+                ? 'bg-[#BD5B39] text-[#F5F4EF]'
+                : 'bg-[#FFFFFF] text-[#8A8778] hover:text-[#2D2A26]'
             }`}
           >
             {label}
@@ -108,10 +108,10 @@ function ScriptCard({ job }: { job: VideoJobScript }) {
         {tab === 'hook' && (
           <div>
             <div className="flex items-center justify-between mb-2">
-              <span className="text-xs text-[#888880] uppercase tracking-wide">Hook</span>
+              <span className="text-xs text-[#8A8778] uppercase tracking-wide">Hook</span>
               <CopyButton text={s.hook} />
             </div>
-            <blockquote className="border-l-2 border-[#F59E0B] pl-4 text-[#F0EDE8] text-sm leading-relaxed italic">
+            <blockquote className="border-l-2 border-[#BD5B39] pl-4 text-[#2D2A26] text-sm leading-relaxed italic">
               {s.hook}
             </blockquote>
           </div>
@@ -120,18 +120,18 @@ function ScriptCard({ job }: { job: VideoJobScript }) {
         {tab === 'narration' && (
           <div>
             <div className="flex items-center justify-between mb-2">
-              <span className="text-xs text-[#888880] uppercase tracking-wide">Narration</span>
+              <span className="text-xs text-[#8A8778] uppercase tracking-wide">Narration</span>
               <div className="flex gap-2">
                 <CopyButton text={s.narration} />
                 <button
                   onClick={() => downloadTxt(`${job.id}-narration.txt`, s.narration)}
-                  className="flex items-center gap-1 px-2 py-1 rounded text-xs bg-[#1A1A1A] text-[#888880] hover:text-[#F0EDE8] transition-colors"
+                  className="flex items-center gap-1 px-2 py-1 rounded text-xs bg-[#FFFFFF] text-[#8A8778] hover:text-[#2D2A26] transition-colors"
                 >
                   <Download size={12} /> .txt
                 </button>
               </div>
             </div>
-            <pre className="font-mono text-xs text-[#F0EDE8] bg-[#0B0B0B] rounded-lg p-4 whitespace-pre-wrap leading-relaxed max-h-64 overflow-y-auto">
+            <pre className="font-mono text-xs text-[#2D2A26] bg-[#F5F4EF] rounded-lg p-4 whitespace-pre-wrap leading-relaxed max-h-64 overflow-y-auto">
               {s.narration}
             </pre>
           </div>
@@ -140,24 +140,24 @@ function ScriptCard({ job }: { job: VideoJobScript }) {
         {tab === 'seo' && (
           <div className="space-y-4">
             <div>
-              <span className="text-xs text-[#888880] uppercase tracking-wide block mb-1">Title</span>
+              <span className="text-xs text-[#8A8778] uppercase tracking-wide block mb-1">Title</span>
               <div className="flex items-center gap-2">
-                <p className="text-[#F0EDE8] text-sm flex-1">{s.seo_title}</p>
+                <p className="text-[#2D2A26] text-sm flex-1">{s.seo_title}</p>
                 <CopyButton text={s.seo_title} />
               </div>
             </div>
             <div>
-              <span className="text-xs text-[#888880] uppercase tracking-wide block mb-1">Description</span>
+              <span className="text-xs text-[#8A8778] uppercase tracking-wide block mb-1">Description</span>
               <div className="flex items-start gap-2">
-                <p className="text-[#F0EDE8] text-sm flex-1 leading-relaxed">{s.seo_description}</p>
+                <p className="text-[#2D2A26] text-sm flex-1 leading-relaxed">{s.seo_description}</p>
                 <CopyButton text={s.seo_description} />
               </div>
             </div>
             <div>
-              <span className="text-xs text-[#888880] uppercase tracking-wide block mb-2">Tags</span>
+              <span className="text-xs text-[#8A8778] uppercase tracking-wide block mb-2">Tags</span>
               <div className="flex flex-wrap gap-1.5">
                 {(s.seo_tags ?? []).map((tag) => (
-                  <span key={tag} className="px-2 py-0.5 bg-[#1C1810] text-[#F59E0B] text-xs rounded-full">
+                  <span key={tag} className="px-2 py-0.5 bg-[#FBEEE6] text-[#BD5B39] text-xs rounded-full">
                     #{tag}
                   </span>
                 ))}
@@ -170,13 +170,13 @@ function ScriptCard({ job }: { job: VideoJobScript }) {
           <div className="space-y-3">
             {(s.scenes ?? []).map((scene, i) => (
               <div key={i} className="flex gap-3 text-sm">
-                <span className="w-5 h-5 rounded-full bg-[#1A1A1A] text-[#888880] text-xs flex items-center justify-center flex-shrink-0 mt-0.5">
+                <span className="w-5 h-5 rounded-full bg-[#FFFFFF] text-[#8A8778] text-xs flex items-center justify-center flex-shrink-0 mt-0.5">
                   {i + 1}
                 </span>
                 <div className="flex-1">
-                  <p className="text-[#F0EDE8] leading-relaxed">{scene.text}</p>
+                  <p className="text-[#2D2A26] leading-relaxed">{scene.text}</p>
                   {scene.visual && (
-                    <div className="mt-1 flex items-center gap-3 text-xs text-[#888880]">
+                    <div className="mt-1 flex items-center gap-3 text-xs text-[#8A8778]">
                       <span>🔍 {scene.visual.primary_query}</span>
                       <span>· {scene.visual.mood}</span>
                       <span>· {scene.visual.duration_seconds}s</span>
@@ -191,15 +191,15 @@ function ScriptCard({ job }: { job: VideoJobScript }) {
         {tab === 'captions' && (
           <div>
             <div className="flex items-center justify-between mb-2">
-              <span className="text-xs text-[#888880] uppercase tracking-wide">Captions (SRT)</span>
+              <span className="text-xs text-[#8A8778] uppercase tracking-wide">Captions (SRT)</span>
               {job.captions_srt && <CopyButton text={job.captions_srt} />}
             </div>
             {job.captions_srt ? (
-              <pre className="font-mono text-xs text-[#F0EDE8] bg-[#0B0B0B] rounded-lg p-4 whitespace-pre-wrap leading-relaxed max-h-64 overflow-y-auto">
+              <pre className="font-mono text-xs text-[#2D2A26] bg-[#F5F4EF] rounded-lg p-4 whitespace-pre-wrap leading-relaxed max-h-64 overflow-y-auto">
                 {job.captions_srt}
               </pre>
             ) : (
-              <p className="text-[#888880] text-sm">Captions not available for this video.</p>
+              <p className="text-[#8A8778] text-sm">Captions not available for this video.</p>
             )}
           </div>
         )}
@@ -237,13 +237,13 @@ export default function ScriptsPage() {
   });
 
   return (
-    <div className="flex h-screen bg-[#0B0B0B] overflow-hidden">
+    <div className="flex h-screen bg-[#F5F4EF] overflow-hidden">
       <Sidebar />
       <main className="flex-1 ml-56 overflow-y-auto">
         <div className="max-w-4xl mx-auto px-8 py-8">
           <div className="mb-8">
-            <h1 className="font-display text-2xl font-bold text-[#F0EDE8]">Scripts</h1>
-            <p className="text-[#888880] text-sm mt-1">Browse and export your generated video scripts.</p>
+            <h1 className="font-display text-2xl font-bold text-[#2D2A26]">Scripts</h1>
+            <p className="text-[#8A8778] text-sm mt-1">Browse and export your generated video scripts.</p>
           </div>
 
           <div className="flex gap-3 mb-6">
@@ -252,12 +252,12 @@ export default function ScriptsPage() {
               placeholder="Search scripts..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="flex-1 bg-[#141414] border border-[#222] text-[#F0EDE8] rounded-lg px-4 py-2 text-sm placeholder-[#444] focus:outline-none focus:border-[#F59E0B]/50"
+              className="flex-1 bg-[#FFFFFF] border border-[#DEDBCF] text-[#2D2A26] rounded-lg px-4 py-2 text-sm placeholder-[#A6A395] focus:outline-none focus:border-[#BD5B39]/50"
             />
             <select
               value={langFilter}
               onChange={(e) => setLangFilter(e.target.value)}
-              className="bg-[#141414] border border-[#222] text-[#F0EDE8] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[#F59E0B]/50"
+              className="bg-[#FFFFFF] border border-[#DEDBCF] text-[#2D2A26] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[#BD5B39]/50"
             >
               {langs.map((l) => (
                 <option key={l} value={l}>
@@ -269,12 +269,12 @@ export default function ScriptsPage() {
 
           {loading ? (
             <div className="flex items-center justify-center py-20">
-              <Loader2 size={24} className="animate-spin text-[#888880]" />
+              <Loader2 size={24} className="animate-spin text-[#8A8778]" />
             </div>
           ) : filtered.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-20 text-center">
-              <FileText size={40} className="text-[#333] mb-4" />
-              <p className="text-[#888880] text-sm">
+              <FileText size={40} className="text-[#DEDBCF] mb-4" />
+              <p className="text-[#8A8778] text-sm">
                 {jobs.length === 0
                   ? 'No scripts yet. Generate your first video from the Dashboard.'
                   : 'No scripts match your filter.'}

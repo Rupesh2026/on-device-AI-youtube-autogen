@@ -3,7 +3,7 @@ import { spawn } from 'child_process';
 const FFPROBE = process.env.FFPROBE_PATH
   ?? (process.env.FFMPEG_PATH ? process.env.FFMPEG_PATH.replace(/ffmpeg(\.exe)?$/i, 'ffprobe$1') : 'ffprobe');
 
-const MAX_ATTEMPTS = 3;
+const MAX_ATTEMPTS = 10;
 const RETRY_DELAY_MS = 1000;
 
 function sleep(ms: number): Promise<void> {
@@ -35,10 +35,14 @@ function runFfprobeOnce(filePath: string): Promise<number> {
 // not a problem with the input file or ffprobe's own logic (a genuine
 // missing/malformed file fails with a real ffprobe exit code + stderr
 // message instead, and fails identically on every retry, so this doesn't
-// mask real errors -- worst case it adds a couple seconds before the real
-// error surfaces). Retrying a few times with a short backoff papers over
-// this transient OS-level failure, which the same command re-run moments
-// later reliably succeeds at once memory pressure eases even slightly.
+// mask real errors -- worst case it adds ~45s before the real error
+// surfaces, trivial next to jobs that already take minutes). Retrying with
+// a short backoff papers over this transient OS-level failure, which the
+// same command re-run moments later reliably succeeds at once memory
+// pressure eases even slightly. Attempt count raised 3 -> 10 after a real
+// job exhausted all 3 retries under sustained (not just brief-spike)
+// memory pressure on a 12GB dev machine running the full local AI stack
+// concurrently (Whisper + Kokoro + Chatterbox + Ollama + worker + web).
 export async function getMediaDuration(filePath: string): Promise<number> {
   let lastError: unknown;
   for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {

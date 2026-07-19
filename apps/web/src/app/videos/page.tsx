@@ -39,41 +39,41 @@ function VideoCard({ job }: { job: VideoJob }) {
   }
 
   return (
-    <div className="bg-[#141414] border border-[#222] rounded-2xl overflow-hidden">
+    <div className="bg-[#FFFFFF] border border-[#DEDBCF] rounded-2xl overflow-hidden">
       {/* Card header */}
       <button
         onClick={toggle}
-        className="w-full flex items-start gap-4 px-5 py-4 text-left hover:bg-[#181818] transition-colors"
+        className="w-full flex items-start gap-4 px-5 py-4 text-left hover:bg-[#F5F4EF] transition-colors"
       >
-        <div className="w-9 h-9 bg-[#1C1C1C] rounded-lg flex items-center justify-center flex-shrink-0 mt-0.5">
+        <div className="w-9 h-9 bg-[#EDEBE3] rounded-lg flex items-center justify-center flex-shrink-0 mt-0.5">
           {job.status === 'completed'
-            ? <Film size={15} className="text-[#F59E0B]" />
+            ? <Film size={15} className="text-[#BD5B39]" />
             : job.status === 'failed'
             ? <XCircle size={15} className="text-red-400" />
-            : <Loader2 size={15} className="text-[#888880] animate-spin" />
+            : <Loader2 size={15} className="text-[#8A8778] animate-spin" />
           }
         </div>
 
         <div className="flex-1 min-w-0">
-          <p className="font-medium text-[#F0EDE8] text-sm truncate">{job.topic}</p>
+          <p className="font-medium text-[#2D2A26] text-sm truncate">{job.topic}</p>
           <div className="flex items-center gap-3 mt-1 flex-wrap">
-            <span className="flex items-center gap-1 text-[10px] text-[#555]">
+            <span className="flex items-center gap-1 text-[10px] text-[#8A8778]">
               <Calendar size={9} /> {formatDate(job.created_at)}
             </span>
             {job.duration_minutes && (
-              <span className="flex items-center gap-1 text-[10px] text-[#555]">
+              <span className="flex items-center gap-1 text-[10px] text-[#8A8778]">
                 <Clock size={9} /> {job.duration_minutes} min
               </span>
             )}
             {job.language && (
-              <span className="text-[10px] text-[#555] uppercase font-mono">
+              <span className="text-[10px] text-[#8A8778] uppercase font-mono">
                 {job.language}
               </span>
             )}
             <span className={`text-[10px] font-medium px-1.5 py-0.5 rounded-full ${
               job.status === 'completed' ? 'bg-emerald-500/10 text-emerald-400' :
               job.status === 'failed'    ? 'bg-red-500/10 text-red-400' :
-              'bg-[#F59E0B]/10 text-[#F59E0B]'
+              'bg-[#BD5B39]/10 text-[#BD5B39]'
             }`}>
               {job.status}
             </span>
@@ -82,7 +82,7 @@ function VideoCard({ job }: { job: VideoJob }) {
 
         {job.status === 'completed' && (
           <div className={`w-7 h-7 rounded-lg flex items-center justify-center flex-shrink-0 transition-colors ${
-            expanded ? 'bg-[#F59E0B]/15 text-[#F59E0B]' : 'bg-[#1C1C1C] text-[#555]'
+            expanded ? 'bg-[#BD5B39]/15 text-[#BD5B39]' : 'bg-[#EDEBE3] text-[#8A8778]'
           }`}>
             <Play size={12} />
           </div>
@@ -91,15 +91,15 @@ function VideoCard({ job }: { job: VideoJob }) {
 
       {/* Expanded video player */}
       {expanded && job.status === 'completed' && (
-        <div className="border-t border-[#1E1E1E]">
+        <div className="border-t border-[#FFFFFF]">
           {/* Format tabs */}
-          <div className="flex border-b border-[#1E1E1E]">
+          <div className="flex border-b border-[#FFFFFF]">
             <button
               onClick={() => setTab('shorts')}
               className={`flex items-center gap-1.5 px-4 py-2.5 text-xs font-medium border-b-2 transition-colors ${
                 tab === 'shorts'
-                  ? 'border-[#F59E0B] text-[#F59E0B]'
-                  : 'border-transparent text-[#555] hover:text-[#888880]'
+                  ? 'border-[#BD5B39] text-[#BD5B39]'
+                  : 'border-transparent text-[#8A8778] hover:text-[#8A8778]'
               }`}
             >
               <Smartphone size={11} /> Shorts (9:16)
@@ -108,8 +108,8 @@ function VideoCard({ job }: { job: VideoJob }) {
               onClick={() => setTab('youtube')}
               className={`flex items-center gap-1.5 px-4 py-2.5 text-xs font-medium border-b-2 transition-colors ${
                 tab === 'youtube'
-                  ? 'border-[#F59E0B] text-[#F59E0B]'
-                  : 'border-transparent text-[#555] hover:text-[#888880]'
+                  ? 'border-[#BD5B39] text-[#BD5B39]'
+                  : 'border-transparent text-[#8A8778] hover:text-[#8A8778]'
               }`}
             >
               <Monitor size={11} /> YouTube (16:9)
@@ -117,7 +117,7 @@ function VideoCard({ job }: { job: VideoJob }) {
           </div>
 
           {/* Player */}
-          <div className="p-4 bg-[#0D0D0D]">
+          <div className="p-4 bg-[#F5F4EF]">
             {src ? (
               <>
                 <video
@@ -130,23 +130,23 @@ function VideoCard({ job }: { job: VideoJob }) {
                   }`}
                 />
                 <div className="flex items-center justify-between mt-3 px-1">
-                  <div className="flex items-center gap-1.5 text-[10px] text-[#444]">
+                  <div className="flex items-center gap-1.5 text-[10px] text-[#A6A395]">
                     {isLocal
                       ? <><CheckCircle2 size={9} className="text-emerald-500" /> Stored locally</>
-                      : <><Globe size={9} className="text-[#F59E0B]" /> YouTube</>
+                      : <><Globe size={9} className="text-[#BD5B39]" /> YouTube</>
                     }
                   </div>
                   <a
                     href={src}
                     download
-                    className="text-[10px] text-[#555] hover:text-[#F59E0B] transition-colors"
+                    className="text-[10px] text-[#8A8778] hover:text-[#BD5B39] transition-colors"
                   >
                     Download →
                   </a>
                 </div>
               </>
             ) : (
-              <div className="flex items-center justify-center h-32 text-xs text-[#444]">
+              <div className="flex items-center justify-center h-32 text-xs text-[#A6A395]">
                 No {tab} file available
               </div>
             )}
@@ -191,15 +191,15 @@ export default function VideosPage() {
   };
 
   return (
-    <div className="flex min-h-screen bg-[#0B0B0B] font-sans">
+    <div className="flex min-h-screen bg-[#F5F4EF] font-sans">
       <Sidebar />
 
       <main className="ml-56 flex-1 min-h-screen flex flex-col">
         {/* Header */}
-        <header className="sticky top-0 z-30 bg-[#0B0B0B]/90 backdrop-blur-md border-b border-[#222] px-8 py-4 flex items-center justify-between">
+        <header className="sticky top-0 z-30 bg-[#F5F4EF]/90 backdrop-blur-md border-b border-[#DEDBCF] px-8 py-4 flex items-center justify-between">
           <div>
-            <h1 className="font-display font-bold text-[#F0EDE8] text-base">Videos</h1>
-            <p className="text-xs text-[#888880] mt-0.5">
+            <h1 className="font-display font-bold text-[#2D2A26] text-base">Videos</h1>
+            <p className="text-xs text-[#8A8778] mt-0.5">
               All generated videos stored locally on this machine
             </p>
           </div>
@@ -207,20 +207,20 @@ export default function VideosPage() {
 
         <div className="flex-1 px-8 py-8 max-w-4xl w-full space-y-6">
           {/* Filter tabs */}
-          <div className="flex gap-1 bg-[#111] border border-[#222] rounded-xl p-1 w-fit">
+          <div className="flex gap-1 bg-[#F5F4EF] border border-[#DEDBCF] rounded-xl p-1 w-fit">
             {(['all', 'completed', 'failed'] as const).map((f) => (
               <button
                 key={f}
                 onClick={() => setFilter(f)}
                 className={`flex items-center gap-1.5 px-4 py-1.5 rounded-lg text-xs font-medium transition-colors capitalize ${
                   filter === f
-                    ? 'bg-[#1C1C1C] text-[#F0EDE8] shadow-sm'
-                    : 'text-[#555] hover:text-[#888880]'
+                    ? 'bg-[#EDEBE3] text-[#2D2A26] shadow-sm'
+                    : 'text-[#8A8778] hover:text-[#8A8778]'
                 }`}
               >
                 {f}
                 <span className={`text-[10px] px-1.5 py-0.5 rounded-full ${
-                  filter === f ? 'bg-[#2A2A2A] text-[#888880]' : 'text-[#444]'
+                  filter === f ? 'bg-[#DEDBCF] text-[#8A8778]' : 'text-[#A6A395]'
                 }`}>
                   {counts[f]}
                 </span>
@@ -230,16 +230,16 @@ export default function VideosPage() {
 
           {/* List */}
           {loading ? (
-            <div className="flex items-center gap-3 text-sm text-[#555]">
+            <div className="flex items-center gap-3 text-sm text-[#8A8778]">
               <Loader2 size={14} className="animate-spin" /> Loading videos…
             </div>
           ) : filtered.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-20 text-center">
-              <div className="w-12 h-12 bg-[#141414] border border-[#222] rounded-2xl flex items-center justify-center mb-4">
-                <Film size={20} className="text-[#333]" />
+              <div className="w-12 h-12 bg-[#FFFFFF] border border-[#DEDBCF] rounded-2xl flex items-center justify-center mb-4">
+                <Film size={20} className="text-[#DEDBCF]" />
               </div>
-              <p className="text-sm text-[#555]">No videos yet</p>
-              <p className="text-xs text-[#333] mt-1">
+              <p className="text-sm text-[#8A8778]">No videos yet</p>
+              <p className="text-xs text-[#DEDBCF] mt-1">
                 Generate your first video from the Dashboard
               </p>
             </div>

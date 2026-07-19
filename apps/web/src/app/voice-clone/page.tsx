@@ -56,7 +56,7 @@ function WaveformCanvas({ analyser }: { analyser: AnalyserNode | null }) {
       for (let i = 0; i < buf.length; i++) {
         const barH = (buf[i] / 255) * h;
         const alpha = 0.4 + (buf[i] / 255) * 0.6;
-        ctx.fillStyle = `rgba(245, 158, 11, ${alpha})`;
+        ctx.fillStyle = `rgba(217, 119, 87, ${alpha})`;
         ctx.fillRect(x, h - barH, barW - 1, barH);
         x += barW;
       }
@@ -70,7 +70,7 @@ function WaveformCanvas({ analyser }: { analyser: AnalyserNode | null }) {
       ref={canvasRef}
       width={480}
       height={64}
-      className="w-full h-16 rounded-lg bg-[#0B0B0B]"
+      className="w-full h-16 rounded-lg bg-[#F5F4EF]"
     />
   );
 }
@@ -191,19 +191,19 @@ function RecordingModal({ lang, onClose, onSaved }: ModalProps) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
-      <div className="bg-[#141414] border border-[#222] rounded-2xl w-full max-w-lg shadow-2xl">
+      <div className="bg-[#FFFFFF] border border-[#DEDBCF] rounded-2xl w-full max-w-lg shadow-2xl">
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-5 border-b border-[#222]">
+        <div className="flex items-center justify-between px-6 py-5 border-b border-[#DEDBCF]">
           <div className="flex items-center gap-3">
             <span className="text-2xl">{lang.flag}</span>
             <div>
-              <h2 className="font-display font-bold text-[#F0EDE8] text-base">{lang.name}</h2>
-              <p className="text-xs text-[#888880]">{lang.hint} · {MIN_SECONDS}s minimum</p>
+              <h2 className="font-display font-bold text-[#2D2A26] text-base">{lang.name}</h2>
+              <p className="text-xs text-[#8A8778]">{lang.hint} · {MIN_SECONDS}s minimum</p>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="w-8 h-8 flex items-center justify-center text-[#555] hover:text-[#888880] transition-colors rounded-lg hover:bg-[#1A1A1A]"
+            className="w-8 h-8 flex items-center justify-center text-[#8A8778] hover:text-[#8A8778] transition-colors rounded-lg hover:bg-[#FFFFFF]"
           >
             <X size={16} />
           </button>
@@ -211,11 +211,11 @@ function RecordingModal({ lang, onClose, onSaved }: ModalProps) {
 
         <div className="px-6 py-6 space-y-5">
           {/* Reading script */}
-          <div className="bg-[#0F0F0F] border border-[#1E1E1E] rounded-xl p-4">
-            <p className="text-[10px] font-medium text-[#444] uppercase tracking-widest mb-2">
+          <div className="bg-[#F5F4EF] border border-[#FFFFFF] rounded-xl p-4">
+            <p className="text-[10px] font-medium text-[#A6A395] uppercase tracking-widest mb-2">
               Read this aloud
             </p>
-            <p className="text-sm text-[#C8C4BE] leading-relaxed" lang={lang.code}>
+            <p className="text-sm text-[#4A473E] leading-relaxed" lang={lang.code}>
               {SCRIPTS[lang.code]}
             </p>
           </div>
@@ -225,8 +225,8 @@ function RecordingModal({ lang, onClose, onSaved }: ModalProps) {
 
           {/* Preview player */}
           {phase === 'preview' && audioBlobUrl && (
-            <div className="flex items-center gap-3 bg-[#0F0F0F] border border-[#1E1E1E] rounded-xl px-4 py-3">
-              <Volume2 size={14} className="text-[#888880] flex-shrink-0" />
+            <div className="flex items-center gap-3 bg-[#F5F4EF] border border-[#FFFFFF] rounded-xl px-4 py-3">
+              <Volume2 size={14} className="text-[#8A8778] flex-shrink-0" />
               <audio src={audioBlobUrl} controls className="flex-1 h-8" />
             </div>
           )}
@@ -235,12 +235,12 @@ function RecordingModal({ lang, onClose, onSaved }: ModalProps) {
           {phase === 'recording' && (
             <div className="flex items-center justify-center gap-3">
               <span className={`font-mono text-2xl font-bold tabular-nums transition-colors ${
-                canStop ? 'text-emerald-400' : 'text-[#F59E0B]'
+                canStop ? 'text-emerald-400' : 'text-[#BD5B39]'
               }`}>
                 {fmt(seconds)}
               </span>
               {!canStop && (
-                <span className="text-xs text-[#555]">
+                <span className="text-xs text-[#8A8778]">
                   {MIN_SECONDS - seconds}s until you can stop
                 </span>
               )}
@@ -259,7 +259,7 @@ function RecordingModal({ lang, onClose, onSaved }: ModalProps) {
             {phase === 'idle' && (
               <button
                 onClick={startRecording}
-                className="flex-1 flex items-center justify-center gap-2 bg-[#F59E0B] text-[#0B0B0B] py-3 rounded-xl text-sm font-semibold hover:bg-[#FBBF24] transition-colors"
+                className="flex-1 flex items-center justify-center gap-2 bg-[#BD5B39] text-[#F5F4EF] py-3 rounded-xl text-sm font-semibold hover:bg-[#D97757] transition-colors"
               >
                 <Mic size={15} /> Start Recording
               </button>
@@ -272,7 +272,7 @@ function RecordingModal({ lang, onClose, onSaved }: ModalProps) {
                 className={`flex-1 flex items-center justify-center gap-2 py-3 rounded-xl text-sm font-semibold transition-colors ${
                   canStop
                     ? 'bg-red-500/15 border border-red-500/30 text-red-400 hover:bg-red-500/25'
-                    : 'bg-[#1A1A1A] border border-[#2A2A2A] text-[#444] cursor-not-allowed'
+                    : 'bg-[#FFFFFF] border border-[#DEDBCF] text-[#A6A395] cursor-not-allowed'
                 }`}
               >
                 <Square size={14} /> Stop & Preview
@@ -283,13 +283,13 @@ function RecordingModal({ lang, onClose, onSaved }: ModalProps) {
               <>
                 <button
                   onClick={reRecord}
-                  className="flex items-center gap-2 bg-[#1A1A1A] border border-[#2A2A2A] text-[#888880] px-5 py-3 rounded-xl text-sm font-medium hover:text-[#F0EDE8] hover:border-[#3A3A3A] transition-colors"
+                  className="flex items-center gap-2 bg-[#FFFFFF] border border-[#DEDBCF] text-[#8A8778] px-5 py-3 rounded-xl text-sm font-medium hover:text-[#2D2A26] hover:border-[#C9C6B8] transition-colors"
                 >
                   <RotateCcw size={14} /> Re-record
                 </button>
                 <button
                   onClick={saveVoice}
-                  className="flex-1 flex items-center justify-center gap-2 bg-[#F59E0B] text-[#0B0B0B] py-3 rounded-xl text-sm font-semibold hover:bg-[#FBBF24] transition-colors"
+                  className="flex-1 flex items-center justify-center gap-2 bg-[#BD5B39] text-[#F5F4EF] py-3 rounded-xl text-sm font-semibold hover:bg-[#D97757] transition-colors"
                 >
                   <Check size={14} /> Save this voice
                 </button>
@@ -297,7 +297,7 @@ function RecordingModal({ lang, onClose, onSaved }: ModalProps) {
             )}
 
             {phase === 'saving' && (
-              <div className="flex-1 flex items-center justify-center gap-2 bg-[#1A1A1A] border border-[#2A2A2A] py-3 rounded-xl text-sm text-[#888880]">
+              <div className="flex-1 flex items-center justify-center gap-2 bg-[#FFFFFF] border border-[#DEDBCF] py-3 rounded-xl text-sm text-[#8A8778]">
                 <Loader2 size={14} className="animate-spin" /> Saving…
               </div>
             )}
@@ -345,25 +345,25 @@ export default function VoiceClonePage() {
   const activeModalLang = LANGUAGES.find(l => l.code === activeModal);
 
   return (
-    <div className="flex min-h-screen bg-[#0B0B0B] font-sans">
+    <div className="flex min-h-screen bg-[#F5F4EF] font-sans">
       <Sidebar />
 
       <main className="ml-56 flex-1 min-h-screen flex flex-col">
         {/* Header */}
-        <header className="sticky top-0 z-30 bg-[#0B0B0B]/90 backdrop-blur-md border-b border-[#222] px-8 py-4">
-          <h1 className="font-display font-bold text-[#F0EDE8] text-base">Voice Clone</h1>
-          <p className="text-xs text-[#888880] mt-0.5">
+        <header className="sticky top-0 z-30 bg-[#F5F4EF]/90 backdrop-blur-md border-b border-[#DEDBCF] px-8 py-4">
+          <h1 className="font-display font-bold text-[#2D2A26] text-base">Voice Clone</h1>
+          <p className="text-xs text-[#8A8778] mt-0.5">
             Record your voice once per language. ReelForge uses it for every video you generate.
           </p>
         </header>
 
         <div className="flex-1 px-8 py-8 max-w-4xl w-full space-y-8">
           {/* Info banner */}
-          <div className="bg-[#1C1810] border border-[#F59E0B]/20 rounded-xl px-5 py-4 flex items-start gap-4">
-            <Mic size={16} className="text-[#F59E0B] mt-0.5 flex-shrink-0" />
+          <div className="bg-[#FBEEE6] border border-[#BD5B39]/20 rounded-xl px-5 py-4 flex items-start gap-4">
+            <Mic size={16} className="text-[#BD5B39] mt-0.5 flex-shrink-0" />
             <div>
-              <p className="text-sm font-medium text-[#F0EDE8]">How voice cloning works</p>
-              <p className="text-xs text-[#888880] mt-1 leading-relaxed">
+              <p className="text-sm font-medium text-[#2D2A26]">How voice cloning works</p>
+              <p className="text-xs text-[#8A8778] mt-1 leading-relaxed">
                 Read the script aloud for at least 45 seconds. Chatterbox uses that recording as a
                 reference to clone your voice for all future videos in that language — 100% local,
                 zero API cost. A green dot means a clone is ready.
@@ -375,7 +375,7 @@ export default function VoiceClonePage() {
           {loadingCodes ? (
             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
               {LANGUAGES.map((l) => (
-                <div key={l.code} className="h-36 bg-[#141414] border border-[#222] rounded-xl animate-pulse" />
+                <div key={l.code} className="h-36 bg-[#FFFFFF] border border-[#DEDBCF] rounded-xl animate-pulse" />
               ))}
             </div>
           ) : (
@@ -386,26 +386,26 @@ export default function VoiceClonePage() {
                   <button
                     key={lang.code}
                     onClick={() => setActiveModal(lang.code)}
-                    className="relative bg-[#141414] border border-[#222] rounded-xl p-5 text-left hover:border-[#333] hover:bg-[#181818] transition-all group"
+                    className="relative bg-[#FFFFFF] border border-[#DEDBCF] rounded-xl p-5 text-left hover:border-[#DEDBCF] hover:bg-[#F5F4EF] transition-all group"
                   >
                     {/* Status indicator */}
                     <div className={`absolute top-3 right-3 flex items-center gap-1.5 text-[10px] font-medium px-2 py-0.5 rounded-full border ${
                       hasClone
                         ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400'
-                        : 'bg-[#1A1A1A] border-[#2A2A2A] text-[#555]'
+                        : 'bg-[#FFFFFF] border-[#DEDBCF] text-[#8A8778]'
                     }`}>
                       {hasClone ? <CheckCircle2 size={9} /> : <MicOff size={9} />}
                       {hasClone ? 'Active' : 'Not set'}
                     </div>
 
                     <div className="text-3xl mb-3">{lang.flag}</div>
-                    <p className="font-display font-semibold text-[#F0EDE8] text-sm">{lang.name}</p>
-                    <p className="text-[11px] text-[#555] mt-0.5">{lang.hint}</p>
+                    <p className="font-display font-semibold text-[#2D2A26] text-sm">{lang.name}</p>
+                    <p className="text-[11px] text-[#8A8778] mt-0.5">{lang.hint}</p>
 
                     <div className={`mt-4 text-[11px] font-medium transition-colors ${
                       hasClone
-                        ? 'text-[#555] group-hover:text-[#888880]'
-                        : 'text-[#F59E0B]/70 group-hover:text-[#F59E0B]'
+                        ? 'text-[#8A8778] group-hover:text-[#8A8778]'
+                        : 'text-[#BD5B39]/70 group-hover:text-[#BD5B39]'
                     }`}>
                       {hasClone ? 'Re-record →' : 'Record voice →'}
                     </div>
@@ -417,7 +417,7 @@ export default function VoiceClonePage() {
 
           {/* Summary */}
           {!loadingCodes && (
-            <p className="text-xs text-[#444]">
+            <p className="text-xs text-[#A6A395]">
               {clonedCodes.length} of {LANGUAGES.length} languages recorded
               {clonedCodes.length > 0 && ` · Cloned: ${clonedCodes.map(c => c.toUpperCase()).join(', ')}`}
             </p>
@@ -436,7 +436,7 @@ export default function VoiceClonePage() {
 
       {/* Toast */}
       {toast && (
-        <div className="fixed bottom-6 right-6 z-50 flex items-center gap-2 bg-[#1A1A1A] border border-[#2A2A2A] rounded-xl px-4 py-3 shadow-xl text-sm text-[#F0EDE8]">
+        <div className="fixed bottom-6 right-6 z-50 flex items-center gap-2 bg-[#FFFFFF] border border-[#DEDBCF] rounded-xl px-4 py-3 shadow-xl text-sm text-[#2D2A26]">
           <CheckCircle2 size={14} className="text-emerald-400" />
           {toast}
         </div>

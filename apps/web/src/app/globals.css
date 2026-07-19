@@ -31,18 +31,34 @@ html {
 }
 
 body {
-  background: #0B0B0B;
-  color: #F0EDE8;
+  background: #F5F4EF;
+  color: #2D2A26;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
 ::selection {
-  background: rgba(245, 158, 11, 0.25);
-  color: #F0EDE8;
+  background: rgba(189, 91, 57, 0.2);
+  color: #2D2A26;
 }
 
 ::-webkit-scrollbar { width: 5px; height: 5px; }
-::-webkit-scrollbar-track { background: #111; }
-::-webkit-scrollbar-thumb { background: #333; border-radius: 3px; }
-::-webkit-scrollbar-thumb:hover { background: #F59E0B; }
+::-webkit-scrollbar-track { background: #F5F4EF; }
+::-webkit-scrollbar-thumb { background: #C9C6B8; border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: #BD5B39; }
+
+/* Card / surface depth — every element using the shared card background or
+   border token gets a soft shadow so boxes read as clearly lifted off the
+   page background, not just outlined. Targets the literal Tailwind
+   arbitrary-value class strings (e.g. bg-[#FFFFFF], border-[#DEDBCF]),
+   which land verbatim in the DOM class attribute regardless of what other
+   classes sit alongside them. */
+[class*="bg-[#FFFFFF]"],
+[class*="border-[#DEDBCF]"] {
+  box-shadow: 0 1px 2px rgba(45, 42, 38, 0.05), 0 2px 8px rgba(45, 42, 38, 0.06);
+}
+
+[class*="bg-[#FFFFFF]"]:hover,
+[class*="border-[#DEDBCF]"]:hover {
+  box-shadow: 0 2px 4px rgba(45, 42, 38, 0.06), 0 4px 14px rgba(45, 42, 38, 0.09);
+}

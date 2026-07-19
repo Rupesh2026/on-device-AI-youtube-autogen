@@ -194,19 +194,19 @@ export default function Dashboard() {
   }
 
   return (
-    <div className="flex min-h-screen bg-[#0B0B0B] font-sans">
+    <div className="flex min-h-screen bg-[#F5F4EF] font-sans">
       <Sidebar />
 
       <main className="ml-56 flex-1 min-h-screen flex flex-col">
         {/* Header */}
-        <header className="sticky top-0 z-30 bg-[#0B0B0B]/90 backdrop-blur-md border-b border-[#222] px-8 py-4 flex items-center justify-between">
+        <header className="sticky top-0 z-30 bg-[#F5F4EF]/90 backdrop-blur-md border-b border-[#DEDBCF] px-8 py-4 flex items-center justify-between">
           <div>
-            <h1 className="font-display font-bold text-[#F0EDE8] text-base">Dashboard</h1>
-            {todayStr && <p className="text-xs text-[#888880] mt-0.5">{todayStr}</p>}
+            <h1 className="font-display font-bold text-[#2D2A26] text-base">Dashboard</h1>
+            {todayStr && <p className="text-xs text-[#8A8778] mt-0.5">{todayStr}</p>}
           </div>
           <button
             onClick={handleReset}
-            className="flex items-center gap-2 bg-[#F59E0B] text-[#0B0B0B] px-4 py-2 rounded-lg text-sm font-semibold hover:bg-[#FBBF24] transition-colors"
+            className="flex items-center gap-2 bg-[#BD5B39] text-[#F5F4EF] px-4 py-2 rounded-lg text-sm font-semibold hover:bg-[#D97757] transition-colors"
           >
             <Plus size={14} /> New Video
           </button>
@@ -217,42 +217,42 @@ export default function Dashboard() {
 
           {/* Greeting */}
           <div>
-            <h2 className="font-display font-bold text-2xl text-[#F0EDE8]">
+            <h2 className="font-display font-bold text-2xl text-[#2D2A26]">
               {greeting ? `${greeting}, Creator.` : 'Welcome back, Creator.'}
             </h2>
-            <p className="text-[#888880] text-sm mt-1">
+            <p className="text-[#8A8778] text-sm mt-1">
               Your AI pipeline is ready. What are we making today?
             </p>
           </div>
 
           {/* Setup banner — shown until onboarding is completed */}
           {showSetupBanner && (
-            <div className="flex items-center justify-between gap-4 bg-[#1C1810] border border-[#F59E0B]/20 rounded-xl px-5 py-4">
+            <div className="flex items-center justify-between gap-4 bg-[#FBEEE6] border border-[#BD5B39]/20 rounded-xl px-5 py-4">
               <div className="flex items-center gap-4 min-w-0">
-                <div className="w-8 h-8 bg-[#F59E0B]/15 rounded-lg flex items-center justify-center flex-shrink-0">
-                  <Sparkles size={14} className="text-[#F59E0B]" />
+                <div className="w-8 h-8 bg-[#BD5B39]/15 rounded-lg flex items-center justify-center flex-shrink-0">
+                  <Sparkles size={14} className="text-[#BD5B39]" />
                 </div>
                 <div className="min-w-0">
-                  <p className="text-sm font-medium text-[#F0EDE8]">Set up your channel for the full experience</p>
-                  <p className="text-xs text-[#888880] mt-0.5">Add your Pexels key, pick a niche, and generate a 30-day roadmap.</p>
+                  <p className="text-sm font-medium text-[#2D2A26]">Set up your channel for the full experience</p>
+                  <p className="text-xs text-[#8A8778] mt-0.5">Add your Pexels key, pick a niche, and generate a 30-day roadmap.</p>
                 </div>
               </div>
               <div className="flex items-center gap-2 flex-shrink-0">
                 <Link
                   href="/onboarding"
-                  className="flex items-center gap-1.5 bg-[#F59E0B] text-[#0B0B0B] px-4 py-2 rounded-lg text-xs font-semibold hover:bg-[#FBBF24] transition-colors whitespace-nowrap"
+                  className="flex items-center gap-1.5 bg-[#BD5B39] text-[#F5F4EF] px-4 py-2 rounded-lg text-xs font-semibold hover:bg-[#D97757] transition-colors whitespace-nowrap"
                 >
                   Set up <ArrowRight size={12} />
                 </Link>
                 <Link
                   href="/roadmap"
-                  className="flex items-center gap-1.5 bg-[#1C1C1C] border border-[#2A2A2A] text-[#888880] px-4 py-2 rounded-lg text-xs font-medium hover:text-[#F0EDE8] hover:border-[#3A3A3A] transition-colors whitespace-nowrap"
+                  className="flex items-center gap-1.5 bg-[#EDEBE3] border border-[#DEDBCF] text-[#8A8778] px-4 py-2 rounded-lg text-xs font-medium hover:text-[#2D2A26] hover:border-[#C9C6B8] transition-colors whitespace-nowrap"
                 >
                   <CalendarDays size={12} /> Roadmap
                 </Link>
                 <button
                   onClick={() => setShowSetupBanner(false)}
-                  className="w-7 h-7 flex items-center justify-center text-[#555] hover:text-[#888880] transition-colors"
+                  className="w-7 h-7 flex items-center justify-center text-[#8A8778] hover:text-[#8A8778] transition-colors"
                   aria-label="Dismiss"
                 >
                   <X size={14} />
@@ -269,34 +269,34 @@ export default function Dashboard() {
               { label: 'Published',    value: '—', sub: 'this week',   icon: Upload, highlight: false },
               { label: 'Est. Views',   value: '—', sub: 'this week',   icon: Eye,    highlight: false },
             ].map((stat) => (
-              <div key={stat.label} className="bg-[#141414] border border-[#222] rounded-xl p-5">
+              <div key={stat.label} className="bg-[#FFFFFF] border border-[#DEDBCF] rounded-xl p-5">
                 <div className="mb-3">
-                  <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${stat.highlight ? 'bg-[#F59E0B]/15' : 'bg-[#1C1C1C]'}`}>
-                    <stat.icon size={15} className={stat.highlight ? 'text-[#F59E0B]' : 'text-[#888880]'} />
+                  <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${stat.highlight ? 'bg-[#BD5B39]/15' : 'bg-[#EDEBE3]'}`}>
+                    <stat.icon size={15} className={stat.highlight ? 'text-[#BD5B39]' : 'text-[#8A8778]'} />
                   </div>
                 </div>
-                <div className={`font-display font-bold text-2xl mb-0.5 ${stat.highlight ? 'text-[#F59E0B]' : 'text-[#F0EDE8]'}`}>
+                <div className={`font-display font-bold text-2xl mb-0.5 ${stat.highlight ? 'text-[#BD5B39]' : 'text-[#2D2A26]'}`}>
                   {stat.value}
                 </div>
-                <div className="text-xs text-[#888880]">{stat.label}</div>
-                <div className="text-[10px] text-[#444] mt-0.5">{stat.sub}</div>
+                <div className="text-xs text-[#8A8778]">{stat.label}</div>
+                <div className="text-[10px] text-[#A6A395] mt-0.5">{stat.sub}</div>
               </div>
             ))}
           </div>
 
           {/* Generate panel — hidden when job is active */}
           {!jobId && (
-            <div className="bg-[#141414] border border-[#222] rounded-2xl p-7">
-              <h3 className="font-display font-semibold text-[#F0EDE8] text-base mb-1">
+            <div className="bg-[#FFFFFF] border border-[#DEDBCF] rounded-2xl p-7">
+              <h3 className="font-display font-semibold text-[#2D2A26] text-base mb-1">
                 Generate a New Video
               </h3>
-              <p className="text-[#888880] text-sm mb-5">
+              <p className="text-[#8A8778] text-sm mb-5">
                 Enter a topic and the full AI pipeline runs locally on your machine.
               </p>
 
               {/* Duration picker */}
               <div className="mb-4">
-                <p className="text-[10px] font-medium text-[#444] uppercase tracking-widest mb-2">Video length</p>
+                <p className="text-[10px] font-medium text-[#A6A395] uppercase tracking-widest mb-2">Video length</p>
                 <div className="flex gap-2 items-center flex-wrap">
                   {(['15s', '30s', '60s', '10m', 'custom'] as const).map((p) => (
                     <button
@@ -304,8 +304,8 @@ export default function Dashboard() {
                       onClick={() => setDurationPreset(p)}
                       className={`px-3.5 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
                         durationPreset === p
-                          ? 'bg-[#F59E0B]/15 border-[#F59E0B]/50 text-[#F59E0B]'
-                          : 'bg-[#1A1A1A] border-[#2A2A2A] text-[#666] hover:border-[#3A3A3A] hover:text-[#999]'
+                          ? 'bg-[#BD5B39]/15 border-[#BD5B39]/50 text-[#BD5B39]'
+                          : 'bg-[#FFFFFF] border-[#DEDBCF] text-[#8A8778] hover:border-[#C9C6B8] hover:text-[#A6A395]'
                       }`}
                     >
                       {p === 'custom' ? 'Custom' : p}
@@ -319,9 +319,9 @@ export default function Dashboard() {
                         max={CUSTOM_MAX_SECONDS}
                         value={customSeconds}
                         onChange={(e) => setCustomSeconds(Number(e.target.value))}
-                        className="w-20 bg-[#1A1A1A] border border-[#2A2A2A] rounded-lg px-2 py-1.5 text-xs text-[#F0EDE8] outline-none focus:border-[#F59E0B]/50"
+                        className="w-20 bg-[#FFFFFF] border border-[#DEDBCF] rounded-lg px-2 py-1.5 text-xs text-[#2D2A26] outline-none focus:border-[#BD5B39]/50"
                       />
-                      <span className="text-xs text-[#666]">seconds</span>
+                      <span className="text-xs text-[#8A8778]">seconds</span>
                     </div>
                   )}
                 </div>
@@ -329,7 +329,7 @@ export default function Dashboard() {
 
               {/* Transition picker */}
               <div className="mb-5">
-                <p className="text-[10px] font-medium text-[#444] uppercase tracking-widest mb-2">Transition</p>
+                <p className="text-[10px] font-medium text-[#A6A395] uppercase tracking-widest mb-2">Transition</p>
                 <div className="flex gap-2 items-center flex-wrap">
                   {(['cut', 'crossfade', 'slide'] as const).map((t) => (
                     <button
@@ -337,8 +337,8 @@ export default function Dashboard() {
                       onClick={() => setTransitionType(t)}
                       className={`px-3.5 py-1.5 rounded-lg text-xs font-medium border capitalize transition-colors ${
                         transitionType === t
-                          ? 'bg-[#F59E0B]/15 border-[#F59E0B]/50 text-[#F59E0B]'
-                          : 'bg-[#1A1A1A] border-[#2A2A2A] text-[#666] hover:border-[#3A3A3A] hover:text-[#999]'
+                          ? 'bg-[#BD5B39]/15 border-[#BD5B39]/50 text-[#BD5B39]'
+                          : 'bg-[#FFFFFF] border-[#DEDBCF] text-[#8A8778] hover:border-[#C9C6B8] hover:text-[#A6A395]'
                       }`}
                     >
                       {t}
@@ -353,9 +353,9 @@ export default function Dashboard() {
                         step={50}
                         value={transitionDurationMs}
                         onChange={(e) => setTransitionDurationMs(Number(e.target.value))}
-                        className="w-28 accent-[#F59E0B]"
+                        className="w-28 accent-[#BD5B39]"
                       />
-                      <span className="text-xs text-[#666] font-mono">{transitionDurationMs}ms</span>
+                      <span className="text-xs text-[#8A8778] font-mono">{transitionDurationMs}ms</span>
                     </div>
                   )}
                 </div>
@@ -363,7 +363,7 @@ export default function Dashboard() {
 
               {/* Caption style picker */}
               <div className="mb-5">
-                <p className="text-[10px] font-medium text-[#444] uppercase tracking-widest mb-2">Caption style</p>
+                <p className="text-[10px] font-medium text-[#A6A395] uppercase tracking-widest mb-2">Caption style</p>
                 <div className="flex gap-2 flex-wrap">
                   {CAPTION_STYLE_OPTIONS.map((o) => (
                     <button
@@ -371,8 +371,8 @@ export default function Dashboard() {
                       onClick={() => setCaptionStyle(o.value)}
                       className={`px-3.5 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
                         captionStyle === o.value
-                          ? 'bg-[#F59E0B]/15 border-[#F59E0B]/50 text-[#F59E0B]'
-                          : 'bg-[#1A1A1A] border-[#2A2A2A] text-[#666] hover:border-[#3A3A3A] hover:text-[#999]'
+                          ? 'bg-[#BD5B39]/15 border-[#BD5B39]/50 text-[#BD5B39]'
+                          : 'bg-[#FFFFFF] border-[#DEDBCF] text-[#8A8778] hover:border-[#C9C6B8] hover:text-[#A6A395]'
                       }`}
                     >
                       {o.label}
@@ -383,7 +383,7 @@ export default function Dashboard() {
 
               {/* Background music toggle */}
               <div className="mb-5">
-                <p className="text-[10px] font-medium text-[#444] uppercase tracking-widest mb-2">Background music</p>
+                <p className="text-[10px] font-medium text-[#A6A395] uppercase tracking-widest mb-2">Background music</p>
                 <button
                   type="button"
                   role="switch"
@@ -393,16 +393,16 @@ export default function Dashboard() {
                 >
                   <span
                     className={`relative inline-flex h-5 w-9 flex-shrink-0 items-center rounded-full transition-colors ${
-                      musicEnabled ? 'bg-[#F59E0B]' : 'bg-[#2A2A2A]'
+                      musicEnabled ? 'bg-[#BD5B39]' : 'bg-[#DEDBCF]'
                     }`}
                   >
                     <span
-                      className={`inline-block h-3.5 w-3.5 transform rounded-full bg-[#0B0B0B] transition-transform ${
+                      className={`inline-block h-3.5 w-3.5 transform rounded-full bg-[#F5F4EF] transition-transform ${
                         musicEnabled ? 'translate-x-[18px]' : 'translate-x-1'
                       }`}
                     />
                   </span>
-                  <span className={`text-xs font-medium ${musicEnabled ? 'text-[#F59E0B]' : 'text-[#666]'}`}>
+                  <span className={`text-xs font-medium ${musicEnabled ? 'text-[#BD5B39]' : 'text-[#8A8778]'}`}>
                     {musicEnabled ? 'On — a low-volume mood track plays under the narration' : 'Off'}
                   </span>
                 </button>
@@ -410,7 +410,7 @@ export default function Dashboard() {
 
               {/* Language picker */}
               <div className="mb-5">
-                <p className="text-[10px] font-medium text-[#444] uppercase tracking-widest mb-2">Language</p>
+                <p className="text-[10px] font-medium text-[#A6A395] uppercase tracking-widest mb-2">Language</p>
                 <div className="flex gap-2 flex-wrap">
                   {(['en','es','fr','de','it','pt','hi'] as const).map((lang) => {
                     const hasClone = clonedLangs.includes(lang);
@@ -421,21 +421,21 @@ export default function Dashboard() {
                         onClick={() => setLanguage(lang)}
                         className={`relative px-3.5 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
                           active
-                            ? 'bg-[#F59E0B]/15 border-[#F59E0B]/50 text-[#F59E0B]'
-                            : 'bg-[#1A1A1A] border-[#2A2A2A] text-[#666] hover:border-[#3A3A3A] hover:text-[#999]'
+                            ? 'bg-[#BD5B39]/15 border-[#BD5B39]/50 text-[#BD5B39]'
+                            : 'bg-[#FFFFFF] border-[#DEDBCF] text-[#8A8778] hover:border-[#C9C6B8] hover:text-[#A6A395]'
                         }`}
                       >
                         {lang.toUpperCase()}
                         {hasClone && (
-                          <span className="absolute -top-1 -right-1 w-2 h-2 bg-emerald-500 rounded-full border border-[#141414]" />
+                          <span className="absolute -top-1 -right-1 w-2 h-2 bg-emerald-500 rounded-full border border-[#FFFFFF]" />
                         )}
                       </button>
                     );
                   })}
                 </div>
                 {clonedLangs.length === 0 && (
-                  <p className="text-[10px] text-[#444] mt-2">
-                    <Link href="/voice-clone" className="text-[#F59E0B]/70 hover:text-[#F59E0B] transition-colors">Record your voice</Link>
+                  <p className="text-[10px] text-[#A6A395] mt-2">
+                    <Link href="/voice-clone" className="text-[#BD5B39]/70 hover:text-[#BD5B39] transition-colors">Record your voice</Link>
                     {' '}to enable voice cloning — green dot = clone ready
                   </p>
                 )}
@@ -443,7 +443,7 @@ export default function Dashboard() {
 
               {/* Voice picker (per-video override; Default = your Settings voice) */}
               <div className="mb-5">
-                <p className="text-[10px] font-medium text-[#444] uppercase tracking-widest mb-2">Voice</p>
+                <p className="text-[10px] font-medium text-[#A6A395] uppercase tracking-widest mb-2">Voice</p>
                 <div className="flex gap-2 flex-wrap">
                   {VOICE_OPTIONS.map((v) => (
                     <button
@@ -451,8 +451,8 @@ export default function Dashboard() {
                       onClick={() => setVoice(v.value)}
                       className={`px-3.5 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
                         voice === v.value
-                          ? 'bg-[#F59E0B]/15 border-[#F59E0B]/50 text-[#F59E0B]'
-                          : 'bg-[#1A1A1A] border-[#2A2A2A] text-[#666] hover:border-[#3A3A3A] hover:text-[#999]'
+                          ? 'bg-[#BD5B39]/15 border-[#BD5B39]/50 text-[#BD5B39]'
+                          : 'bg-[#FFFFFF] border-[#DEDBCF] text-[#8A8778] hover:border-[#C9C6B8] hover:text-[#A6A395]'
                       }`}
                     >
                       {v.label}
@@ -460,16 +460,16 @@ export default function Dashboard() {
                   ))}
                 </div>
                 {clonedLangs.includes(language) && (
-                  <p className="text-[10px] text-[#444] mt-2">
+                  <p className="text-[10px] text-[#A6A395] mt-2">
                     A voice clone exists for {language.toUpperCase()} — it takes priority over these presets.
                   </p>
                 )}
               </div>
 
               {isLongForm && (
-                <div className="mb-3 flex items-start gap-2 bg-[#1C1810] border border-[#F59E0B]/20 rounded-lg px-3.5 py-2.5">
-                  <Sparkles size={13} className="text-[#F59E0B] mt-0.5 flex-shrink-0" />
-                  <p className="text-xs text-[#B8AA88]">
+                <div className="mb-3 flex items-start gap-2 bg-[#FBEEE6] border border-[#BD5B39]/20 rounded-lg px-3.5 py-2.5">
+                  <Sparkles size={13} className="text-[#BD5B39] mt-0.5 flex-shrink-0" />
+                  <p className="text-xs text-[#8F7A63]">
                     Long-form videos take significantly longer to generate — the full pipeline (script, voice, B-roll, captions, and rendering) all scale with length. Feel free to leave this page; your video keeps generating in the background and will show up here when it's done.
                   </p>
                 </div>
@@ -477,7 +477,7 @@ export default function Dashboard() {
 
               <div className="flex gap-3">
                 <input
-                  className="flex-1 bg-[#1A1A1A] border border-[#2A2A2A] rounded-xl px-4 py-3 text-sm text-[#F0EDE8] placeholder-[#444] outline-none focus:border-[#F59E0B]/50 focus:ring-1 focus:ring-[#F59E0B]/20 transition-all"
+                  className="flex-1 bg-[#FFFFFF] border border-[#DEDBCF] rounded-xl px-4 py-3 text-sm text-[#2D2A26] placeholder-[#A6A395] outline-none focus:border-[#BD5B39]/50 focus:ring-1 focus:ring-[#BD5B39]/20 transition-all"
                   placeholder="e.g. How to master deep work in 30 days..."
                   value={topic}
                   onChange={(e) => setTopic(e.target.value)}
@@ -486,7 +486,7 @@ export default function Dashboard() {
                 <button
                   onClick={handleGenerate}
                   disabled={!topic.trim() || loading}
-                  className="flex items-center gap-2 bg-[#F59E0B] text-[#0B0B0B] px-6 py-3 rounded-xl text-sm font-semibold hover:bg-[#FBBF24] disabled:opacity-40 disabled:cursor-not-allowed transition-colors flex-shrink-0"
+                  className="flex items-center gap-2 bg-[#BD5B39] text-[#F5F4EF] px-6 py-3 rounded-xl text-sm font-semibold hover:bg-[#D97757] disabled:opacity-40 disabled:cursor-not-allowed transition-colors flex-shrink-0"
                 >
                   Generate {durationSeconds}s <ArrowRight size={15} />
                 </button>
@@ -494,7 +494,7 @@ export default function Dashboard() {
 
               <div className="mt-4 flex items-center gap-5">
                 {['Gemma 4 · Ollama', 'Kokoro TTS', 'Whisper base', 'FFmpeg 8.x'].map((s) => (
-                  <span key={s} className="text-[10px] text-[#444] font-mono tracking-wide">{s}</span>
+                  <span key={s} className="text-[10px] text-[#A6A395] font-mono tracking-wide">{s}</span>
                 ))}
               </div>
             </div>
@@ -502,21 +502,21 @@ export default function Dashboard() {
 
           {/* Job status panel */}
           {jobId && (
-            <div className="bg-[#141414] border border-[#222] rounded-2xl p-7">
+            <div className="bg-[#FFFFFF] border border-[#DEDBCF] rounded-2xl p-7">
               <div className="flex items-center justify-between mb-7">
                 <div>
-                  <h3 className="font-display font-semibold text-[#F0EDE8] text-base mb-0.5">
+                  <h3 className="font-display font-semibold text-[#2D2A26] text-base mb-0.5">
                     {jobStatus === 'completed'
                       ? 'Video Ready'
                       : jobStatus === 'failed'
                       ? 'Pipeline Failed'
                       : 'Generating…'}
                   </h3>
-                  <p className="text-xs font-mono text-[#444]">Job {jobId.slice(0, 8)}…</p>
+                  <p className="text-xs font-mono text-[#A6A395]">Job {jobId.slice(0, 8)}…</p>
                 </div>
                 {jobStatus === 'completed' && <CheckCircle2 size={22} className="text-emerald-500" />}
                 {jobStatus === 'failed'    && <XCircle      size={22} className="text-red-500"     />}
-                {loading                   && <Loader2      size={20} className="text-[#F59E0B] animate-spin" />}
+                {loading                   && <Loader2      size={20} className="text-[#BD5B39] animate-spin" />}
               </div>
 
               {/* Pipeline steps */}
@@ -532,20 +532,20 @@ export default function Dashboard() {
                             state === 'done'
                               ? 'bg-emerald-500/15 text-emerald-400 ring-1 ring-emerald-500/30'
                               : state === 'active'
-                              ? 'bg-[#F59E0B]/20 text-[#F59E0B] ring-1 ring-[#F59E0B]/40 animate-pulse'
+                              ? 'bg-[#BD5B39]/20 text-[#BD5B39] ring-1 ring-[#BD5B39]/40 animate-pulse'
                               : state === 'error'
                               ? 'bg-red-500/15 text-red-400'
-                              : 'bg-[#1C1C1C] text-[#444]'
+                              : 'bg-[#EDEBE3] text-[#A6A395]'
                           }`}
                         >
                           {state === 'done' ? <Check size={11} /> : i + 1}
                         </div>
                         <span
                           className={`text-[9px] font-medium uppercase tracking-wide ${
-                            state === 'active' ? 'text-[#F59E0B]'
+                            state === 'active' ? 'text-[#BD5B39]'
                             : state === 'done'  ? 'text-emerald-400'
                             : state === 'error' ? 'text-red-400'
-                            : 'text-[#444]'
+                            : 'text-[#A6A395]'
                           }`}
                         >
                           {step.label}
@@ -555,8 +555,8 @@ export default function Dashboard() {
                         <div
                           className={`flex-1 h-px mt-3.5 mx-1 ${
                             getStepState(PIPELINE_STEPS[i + 1].key, jobStatus) !== 'idle'
-                              ? 'bg-[#2A2A2A]'
-                              : 'bg-[#1C1C1C]'
+                              ? 'bg-[#DEDBCF]'
+                              : 'bg-[#EDEBE3]'
                           }`}
                         />
                       )}
@@ -574,14 +574,14 @@ export default function Dashboard() {
 
               {/* Video player */}
               {videoUrl && (
-                <div className="mt-2 border border-[#2A2A2A] rounded-xl overflow-hidden">
+                <div className="mt-2 border border-[#DEDBCF] rounded-xl overflow-hidden">
                   <video src={videoUrl} controls className="w-full" />
-                  <div className="flex items-center gap-4 px-4 py-3 border-t border-[#2A2A2A]">
+                  <div className="flex items-center gap-4 px-4 py-3 border-t border-[#DEDBCF]">
                     <a
                       href={videoUrl}
                       target="_blank"
                       rel="noreferrer"
-                      className="text-sm text-[#F59E0B] hover:text-[#FBBF24] transition-colors"
+                      className="text-sm text-[#BD5B39] hover:text-[#D97757] transition-colors"
                     >
                       Open in browser →
                     </a>
@@ -592,7 +592,7 @@ export default function Dashboard() {
               {!loading && (
                 <button
                   onClick={handleReset}
-                  className="mt-5 text-sm text-[#888880] hover:text-[#F0EDE8] transition-colors"
+                  className="mt-5 text-sm text-[#8A8778] hover:text-[#2D2A26] transition-colors"
                 >
                   ← Generate another video
                 </button>
@@ -602,7 +602,7 @@ export default function Dashboard() {
 
           {/* Activity feed */}
           <div>
-            <h3 className="font-display font-semibold text-[#F0EDE8] text-sm mb-4">Recent Activity</h3>
+            <h3 className="font-display font-semibold text-[#2D2A26] text-sm mb-4">Recent Activity</h3>
             <ActivityFeed />
           </div>
         </div>
